@@ -18,7 +18,8 @@ fi
 # - only if herdr/tmux is installed
 # - not in linux ttys
 # - no nested tmux sessions
-if [[ "$TERM" != "linux" ]] && [[ "$TERM_PROGRAM" != WezTerm ]] && [[ -z "$TMUX" ]] && [[ -z "$HERDR_ENV" ]] && [[ "$INSIDE_EMACS" != "vterm" ]] && [[ -z "$STY" ]]; then
+# - not in herdr-app (herdr-core terminals), which already multiplexes
+if [[ "$TERM" != "linux" ]] && [[ "$TERM_PROGRAM" != WezTerm ]] && [[ -z "$TMUX" ]] && [[ -z "$HERDR_ENV" ]] && [[ -z "$HC_TERMINAL_ID" ]] && [[ "$INSIDE_EMACS" != "vterm" ]] && [[ -z "$STY" ]]; then
   if [[ -n ${commands[herdr]} ]]; then
     herdr
   elif [[ -n ${commands[tmux]} ]]; then
