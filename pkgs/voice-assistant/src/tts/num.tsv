@@ -1,0 +1,87 @@
+0	zero	zeroth	zero
+1	one	first	one
+2	two	second	two
+3	three	third	three
+4	four	fourth	four
+5	five	fifth	five
+6	six	sixth	six
+7	seven	seventh	seven
+8	eight	eighth	eight
+9	nine	ninth	nine
+10	ten	tenth	ten
+11	eleven	eleventh	eleven
+12	twelve	twelfth	twelve
+13	thirteen	thirteenth	thirteen
+14	fourteen	fourteenth	fourteen
+15	fifteen	fifteenth	fifteen
+16	sixteen	sixteenth	sixteen
+17	seventeen	seventeenth	seventeen
+18	eighteen	eighteenth	eighteen
+19	nineteen	nineteenth	nineteen
+20	twenty	twentieth	twenty
+21	twenty-one	twenty-first	twenty-one
+30	thirty	thirtieth	thirty
+40	forty	fortieth	forty
+50	fifty	fiftieth	fifty
+60	sixty	sixtieth	sixty
+70	seventy	seventieth	seventy
+80	eighty	eightieth	eighty
+90	ninety	ninetieth	ninety
+100	one hundred	one hundredth	one hundred
+101	one hundred and one	one hundred and first	one oh-one
+110	one hundred and ten	one hundred and tenth	one ten
+111	one hundred and eleven	one hundred and eleventh	one eleven
+119	one hundred and nineteen	one hundred and nineteenth	one nineteen
+120	one hundred and twenty	one hundred and twentieth	one twenty
+121	one hundred and twenty-one	one hundred and twenty-first	one twenty-one
+130	one hundred and thirty	one hundred and thirtieth	one thirty
+200	two hundred	two hundredth	two hundred
+999	nine hundred and ninety-nine	nine hundred and ninety-ninth	nine ninety-nine
+1000	one thousand	one thousandth	one thousand
+1001	one thousand and one	one thousand and first	one thousand and one
+1010	one thousand and ten	one thousand and tenth	ten ten
+1099	one thousand and ninety-nine	one thousand and ninety-ninth	ten ninety-nine
+1100	one thousand, one hundred	one thousand, one hundredth	eleven hundred
+1234	one thousand, two hundred and thirty-four	one thousand, two hundred and thirty-fourth	twelve thirty-four
+1900	one thousand, nine hundred	one thousand, nine hundredth	nineteen hundred
+1905	one thousand, nine hundred and five	one thousand, nine hundred and fifth	nineteen oh-five
+1999	one thousand, nine hundred and ninety-nine	one thousand, nine hundred and ninety-ninth	nineteen ninety-nine
+2000	two thousand	two thousandth	two thousand
+2001	two thousand and one	two thousand and first	two thousand and one
+2005	two thousand and five	two thousand and fifth	two thousand and five
+2010	two thousand and ten	two thousand and tenth	twenty ten
+2026	two thousand and twenty-six	two thousand and twenty-sixth	twenty twenty-six
+2099	two thousand and ninety-nine	two thousand and ninety-ninth	twenty ninety-nine
+2100	two thousand, one hundred	two thousand, one hundredth	twenty-one hundred
+3000	three thousand	three thousandth	three thousand
+9999	nine thousand, nine hundred and ninety-nine	nine thousand, nine hundred and ninety-ninth	ninety-nine ninety-nine
+10000	ten thousand	ten thousandth	ten thousand
+10001	ten thousand and one	ten thousand and first	ten thousand and one
+12345	twelve thousand, three hundred and forty-five	twelve thousand, three hundred and forty-fifth	twelve thousand, three hundred and forty-five
+100000	one hundred thousand	one hundred thousandth	one hundred thousand
+100100	one hundred thousand, one hundred	one hundred thousand, one hundredth	one hundred thousand, one hundred
+1000000	one million	one millionth	one million
+1000001	one million and one	one million and first	one million and one
+1000100	one million, one hundred	one million, one hundredth	one million, one hundred
+1001000	one million, one thousand	one million, one thousandth	one million, one thousand
+1002003	one million, two thousand and three	one million, two thousand and third	one million, two thousand and three
+1234567	one million, two hundred and thirty-four thousand, five hundred and sixty-seven	one million, two hundred and thirty-four thousand, five hundred and sixty-seventh	one million, two hundred and thirty-four thousand, five hundred and sixty-seven
+2000034	two million and thirty-four	two million and thirty-fourth	two million and thirty-four
+180440569	one hundred and eighty million, four hundred and forty thousand, five hundred and sixty-nine	one hundred and eighty million, four hundred and forty thousand, five hundred and sixty-ninth	one hundred and eighty million, four hundred and forty thousand, five hundred and sixty-nine
+289845088	two hundred and eighty-nine million, eight hundred and forty-five thousand and eighty-eight	two hundred and eighty-nine million, eight hundred and forty-five thousand and eighty-eighth	two hundred and eighty-nine million, eight hundred and forty-five thousand and eighty-eight
+305582123	three hundred and five million, five hundred and eighty-two thousand, one hundred and twenty-three	three hundred and five million, five hundred and eighty-two thousand, one hundred and twenty-third	three hundred and five million, five hundred and eighty-two thousand, one hundred and twenty-three
+495741540	four hundred and ninety-five million, seven hundred and forty-one thousand, five hundred and forty	four hundred and ninety-five million, seven hundred and forty-one thousand, five hundred and fortieth	four hundred and ninety-five million, seven hundred and forty-one thousand, five hundred and forty
+1000000000	one billion	one billionth	one billion
+1000034000	one billion, thirty-four thousand	one billion, thirty-four thousandth	one billion, thirty-four thousand
+1000000000000	one trillion	one trillionth	one trillion
+1181934668157	one trillion, one hundred and eighty-one billion, nine hundred and thirty-four million, six hundred and sixty-eight thousand, one hundred and fifty-seven	one trillion, one hundred and eighty-one billion, nine hundred and thirty-four million, six hundred and sixty-eight thousand, one hundred and fifty-seventh	one trillion, one hundred and eighty-one billion, nine hundred and thirty-four million, six hundred and sixty-eight thousand, one hundred and fifty-seven
+1000000000000000	one quadrillion	one quadrillionth	one quadrillion
+1000000000000000000	one quintillion	one quintillionth	one quintillion
+2343444335464062095	two quintillion, three hundred and forty-three quadrillion, four hundred and forty-four trillion, three hundred and thirty-five billion, four hundred and sixty-four million, sixty-two thousand and ninety-five	two quintillion, three hundred and forty-three quadrillion, four hundred and forty-four trillion, three hundred and thirty-five billion, four hundred and sixty-four million, sixty-two thousand and ninety-fifth	two quintillion, three hundred and forty-three quadrillion, four hundred and forty-four trillion, three hundred and thirty-five billion, four hundred and sixty-four million, sixty-two thousand and ninety-five
+3628588334472178038	three quintillion, six hundred and twenty-eight quadrillion, five hundred and eighty-eight trillion, three hundred and thirty-four billion, four hundred and seventy-two million, one hundred and seventy-eight thousand and thirty-eight	three quintillion, six hundred and twenty-eight quadrillion, five hundred and eighty-eight trillion, three hundred and thirty-four billion, four hundred and seventy-two million, one hundred and seventy-eight thousand and thirty-eighth	three quintillion, six hundred and twenty-eight quadrillion, five hundred and eighty-eight trillion, three hundred and thirty-four billion, four hundred and seventy-two million, one hundred and seventy-eight thousand and thirty-eight
+5154362333740723078	five quintillion, one hundred and fifty-four quadrillion, three hundred and sixty-two trillion, three hundred and thirty-three billion, seven hundred and forty million, seven hundred and twenty-three thousand and seventy-eight	five quintillion, one hundred and fifty-four quadrillion, three hundred and sixty-two trillion, three hundred and thirty-three billion, seven hundred and forty million, seven hundred and twenty-three thousand and seventy-eighth	five quintillion, one hundred and fifty-four quadrillion, three hundred and sixty-two trillion, three hundred and thirty-three billion, seven hundred and forty million, seven hundred and twenty-three thousand and seventy-eight
+6320515648865345877	six quintillion, three hundred and twenty quadrillion, five hundred and fifteen trillion, six hundred and forty-eight billion, eight hundred and sixty-five million, three hundred and forty-five thousand, eight hundred and seventy-seven	six quintillion, three hundred and twenty quadrillion, five hundred and fifteen trillion, six hundred and forty-eight billion, eight hundred and sixty-five million, three hundred and forty-five thousand, eight hundred and seventy-seventh	six quintillion, three hundred and twenty quadrillion, five hundred and fifteen trillion, six hundred and forty-eight billion, eight hundred and sixty-five million, three hundred and forty-five thousand, eight hundred and seventy-seven
+6558971201243771754	six quintillion, five hundred and fifty-eight quadrillion, nine hundred and seventy-one trillion, two hundred and one billion, two hundred and forty-three million, seven hundred and seventy-one thousand, seven hundred and fifty-four	six quintillion, five hundred and fifty-eight quadrillion, nine hundred and seventy-one trillion, two hundred and one billion, two hundred and forty-three million, seven hundred and seventy-one thousand, seven hundred and fifty-fourth	six quintillion, five hundred and fifty-eight quadrillion, nine hundred and seventy-one trillion, two hundred and one billion, two hundred and forty-three million, seven hundred and seventy-one thousand, seven hundred and fifty-four
+6726344871952109642	six quintillion, seven hundred and twenty-six quadrillion, three hundred and forty-four trillion, eight hundred and seventy-one billion, nine hundred and fifty-two million, one hundred and nine thousand, six hundred and forty-two	six quintillion, seven hundred and twenty-six quadrillion, three hundred and forty-four trillion, eight hundred and seventy-one billion, nine hundred and fifty-two million, one hundred and nine thousand, six hundred and forty-second	six quintillion, seven hundred and twenty-six quadrillion, three hundred and forty-four trillion, eight hundred and seventy-one billion, nine hundred and fifty-two million, one hundred and nine thousand, six hundred and forty-two
+6764417186681694232	six quintillion, seven hundred and sixty-four quadrillion, four hundred and seventeen trillion, one hundred and eighty-six billion, six hundred and eighty-one million, six hundred and ninety-four thousand, two hundred and thirty-two	six quintillion, seven hundred and sixty-four quadrillion, four hundred and seventeen trillion, one hundred and eighty-six billion, six hundred and eighty-one million, six hundred and ninety-four thousand, two hundred and thirty-second	six quintillion, seven hundred and sixty-four quadrillion, four hundred and seventeen trillion, one hundred and eighty-six billion, six hundred and eighty-one million, six hundred and ninety-four thousand, two hundred and thirty-two
+18446744073709551615	eighteen quintillion, four hundred and forty-six quadrillion, seven hundred and forty-four trillion, seventy-three billion, seven hundred and nine million, five hundred and fifty-one thousand, six hundred and fifteen	eighteen quintillion, four hundred and forty-six quadrillion, seven hundred and forty-four trillion, seventy-three billion, seven hundred and nine million, five hundred and fifty-one thousand, six hundred and fifteenth	eighteen quintillion, four hundred and forty-six quadrillion, seven hundred and forty-four trillion, seventy-three billion, seven hundred and nine million, five hundred and fifty-one thousand, six hundred and fifteen

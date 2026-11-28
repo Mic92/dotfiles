@@ -42,7 +42,7 @@ struct Config {
     threads: usize,
     sounds: PathBuf,
     tts_model: PathBuf,
-    voice: i32,
+    voice: String,
     speed: f32,
     speak: bool,
     verbose: bool,
@@ -64,7 +64,7 @@ fn usage() -> ! {
     eprintln!(
         "usage: voice-assistant [--wake-model F] [--threshold P] [--vad-model F] [--asr-model DIR]\n\
          \x20                      [--intent-model DIR] [--threads N] [--sounds DIR] [--tts-model DIR]\n\
-         \x20                      [--voice N] [--speed X] [--no-tts] [--verbose] [--stdin]\n\
+         \x20                      [--voice NAME] [--speed X] [--no-tts] [--verbose] [--stdin]\n\
          \x20                      [--debug-dir DIR] [--say TEXT] [--replay] [--parse TEXT|-]\n\
          --say speaks TEXT with the configured voice and exits.\n\
          --parse shows how TEXT (or each stdin line for -) is understood and exits.\n\
@@ -85,7 +85,7 @@ fn parse_args() -> Config {
         threads: 4,
         sounds: default_path(option_env!("VA_SOUNDS")),
         tts_model: default_path(option_env!("VA_TTS_MODEL")),
-        voice: 5,
+        voice: "iris".into(),
         speed: 1.0,
         speak: true,
         verbose: false,
@@ -108,7 +108,7 @@ fn parse_args() -> Config {
             "--threads" => c.threads = val().parse().unwrap_or_else(|_| usage()),
             "--sounds" => c.sounds = val().into(),
             "--tts-model" => c.tts_model = val().into(),
-            "--voice" => c.voice = val().parse().unwrap_or_else(|_| usage()),
+            "--voice" => c.voice = val(),
             "--speed" => c.speed = val().parse().unwrap_or_else(|_| usage()),
             "--no-tts" => c.speak = false,
             "--verbose" => c.verbose = true,
@@ -796,7 +796,7 @@ fn connect() -> brain::Shared {
 fn main() {
     let cfg = parse_args();
     if let Some(text) = &cfg.say {
-        let tts = tts::Tts::new(cfg.tts_model.clone(), cfg.voice, cfg.speed);
+        let tts = tts::Tts::new(cfg.tts_model.clone(), &cfg.voice, cfg.speed);
         tts.say(text, false);
         while tts.speaking(Duration::ZERO) {
             thread::sleep(Duration::from_millis(50));
@@ -830,7 +830,7 @@ fn main() {
     let wake =
         wakeword::WakeWord::new(&cfg.wake_model, cfg.threshold, 5).unwrap_or_else(|e| die(e));
     let vad = asr::Vad::new(&cfg.vad_model).unwrap_or_else(|e| die(e));
-    let tts = tts::Tts::new(cfg.tts_model.clone(), cfg.voice, cfg.speed);
+    let tts = tts::Tts::new(cfg.tts_model.clone(), &cfg.voice, cfg.speed);
     let brain = connect();
     let classifier = classifier(&cfg.intent_model, &brain);
     let stdin = cfg.stdin;

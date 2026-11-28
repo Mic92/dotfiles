@@ -1,5 +1,4 @@
-//! onnxruntime via `ort`, loaded at runtime from the same library
-//! sherpa-onnx links, so the process carries one copy of it.
+//! onnxruntime via `ort`, loaded at runtime.
 
 use std::path::Path;
 use std::sync::OnceLock;

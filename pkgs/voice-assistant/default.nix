@@ -10,7 +10,6 @@
   makeWrapper,
   pkg-config,
   pipewire,
-  sherpa-onnx,
   onnxruntime,
   libnotify,
   playerctl,
@@ -66,11 +65,43 @@ let
         hash = "sha256-B+ztN1zsFE0nyQAkHz4zlHjeyVj5L928VR8pXJkgOKM=";
       };
     };
-  ttsModel = fetchzip {
-    # micro: clearer than nano-int8 and no slower on CPU
-    url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kitten-micro-en-v0_8.tar.bz2";
-    hash = "sha256-Pp7XyLa6BpH36tLOYvLtVHmuqDx3Prof9cSzxLbfEsw=";
-  };
+  # Kitten TTS 2 mini (Apache-2.0): the int8 model, its English voices and
+  # the CMUdict and BART that say what misaki's lexicon lacks
+  ttsModel =
+    let
+      hf =
+        f:
+        "https://huggingface.co/KittenML/kitten-tts-2-mini/resolve/8e89ae2a718ee4bb893c67d67657e520e6112faf/${f}";
+    in
+    linkFarm "kitten-tts-2-mini" {
+      "kitten_tts_2_mini.onnx" = fetchurl {
+        url = hf "kitten_tts_2_mini.onnx";
+        hash = "sha256-+oIcHN2Pf7/b1dHK4KdnZzhx1iaWuFr32wWam9JrQtI=";
+      };
+      "vocab.json" = fetchurl {
+        url = hf "vocab.json";
+        hash = "sha256-sAcgCsKnlzrCXFCfg0aBUHa52fM3WMsL/k3pni9Y+FE=";
+      };
+      # an uncompressed zip of one .npy per voice
+      "voices_en" = fetchzip {
+        url = hf "voices_en.npz";
+        extension = "zip";
+        stripRoot = false;
+        hash = "sha256-FGiOvH5pHwqwvR6J0S8YW1AhKPn0SyXsWU3kTE30UxE=";
+      };
+      "g2p/cmu_misaki_us.json" = fetchurl {
+        url = hf "g2p/cmu_misaki_us.json";
+        hash = "sha256-rlZOGnbfNQEFil7JnRNdAWdZyUdQQvtsOBE3Ta7h7wQ=";
+      };
+      "g2p/g2p_bart_en_us/config.json" = fetchurl {
+        url = hf "g2p/g2p_bart_en_us/config.json";
+        hash = "sha256-jes1N/spxjzZ8g11UVrgbkyS8bbbBwOi1FvKlbM6U6Q=";
+      };
+      "g2p/g2p_bart_en_us/model.safetensors" = fetchurl {
+        url = hf "g2p/g2p_bart_en_us/model.safetensors";
+        hash = "sha256-3EoC5i1Py0u0CX7PANuJuOGhKlSaUqtq37uiILgKVcU=";
+      };
+    };
   # CC0 UI sound sets
   uisfx = fetchFromGitHub {
     owner = "romainsimon";
@@ -104,7 +135,6 @@ rustPlatform.buildRustPackage {
   ];
   buildInputs = [
     pipewire
-    sherpa-onnx
     espeak-ng
     stdenv.cc.cc.lib
   ];
@@ -116,13 +146,12 @@ rustPlatform.buildRustPackage {
     VA_VAD_MODEL = vadModel;
     VA_ASR_MODEL = asrModel;
     VA_INTENT_MODEL = intentModel;
-    # The same library sherpa-onnx links. ort loads it at runtime.
+    # ort loads it at runtime.
     VA_ONNXRUNTIME = "${lib.getLib onnxruntime}/lib/libonnxruntime.so";
     VA_TTS_MODEL = ttsModel;
     # A private brain is started when the service is not running.
     VA_BRAIN = "${voice-assistant-brain}/bin/va-brain";
     VA_SOUNDS = "${uisfx}/packages/uisfx/sounds/${soundTheme}";
-    SHERPA_CFLAGS = "-I${lib.getDev sherpa-onnx}/include";
   };
 
   postInstall = ''

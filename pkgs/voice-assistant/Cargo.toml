@@ -6,13 +6,16 @@ license = "MIT"
 
 [dependencies]
 libc = "0.2"
-# load-dynamic: the onnxruntime sherpa-onnx links, found via VA_ONNXRUNTIME
+fancy-regex = "0.13"
+# English G2P as Kitten TTS was trained with; unknown words go to our own fallback
+misaki-rs = { version = "0.11", default-features = false }
+# load-dynamic: onnxruntime is found via VA_ONNXRUNTIME
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["load-dynamic", "std", "api-24"] }
 pipewire = "0.10"
 tinyjson = "2"
+unicode-normalization = "0.1"
 
 [build-dependencies]
-bindgen = "0.72"
 cc = "1"
 
 [profile.release]

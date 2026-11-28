@@ -50,16 +50,4 @@ fn main() {
 
     println!("cargo:rustc-link-search=native={}", var("TFLITE_LIB_DIR"));
     println!("cargo:rustc-link-lib=dylib=tensorflowlite_c");
-    let out = PathBuf::from(env::var("OUT_DIR").unwrap());
-
-    println!("cargo:rustc-link-lib=dylib=sherpa-onnx-c-api");
-    bindgen::Builder::default()
-        .header_contents("wrapper.h", "#include <sherpa-onnx/c-api/c-api.h>")
-        .clang_args(var("SHERPA_CFLAGS").split_whitespace())
-        .allowlist_function("SherpaOnnx(CreateOfflineTts|DestroyOfflineTts|OfflineTtsGenerateWithConfig|OfflineTtsSampleRate|DestroyOfflineTtsGeneratedAudio)")
-        .allowlist_type("SherpaOnnx(OfflineTtsConfig|GenerationConfig|GeneratedAudio)")
-        .generate()
-        .expect("bindgen sherpa-onnx c-api.h")
-        .write_to_file(out.join("sherpa_sys.rs"))
-        .expect("write bindings");
 }

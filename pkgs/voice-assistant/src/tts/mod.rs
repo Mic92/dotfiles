@@ -1,58 +1,37 @@
-//! sherpa-onnx Kitten TTS with a reply cache, streamed sentence by
-//! sentence into pw-play from background threads.
+//! Kitten TTS 2 with a reply cache, streamed sentence by sentence into
+//! pw-play from background threads.
 
-#[allow(
-    non_upper_case_globals,
-    non_camel_case_types,
-    non_snake_case,
-    dead_code,
-    unsafe_op_in_unsafe_fn,
-    clippy::all,
-    clippy::pedantic,
-    clippy::undocumented_unsafe_blocks
-)]
-mod sys {
-    include!(concat!(env!("OUT_DIR"), "/sherpa_sys.rs"));
-}
+mod bart;
+mod g2p;
+mod kitten;
+mod norm;
+mod num;
 
 use std::env;
-use std::ffi::{CString, c_void};
 use std::fs;
 use std::io::Write;
 use std::iter;
-use std::mem;
 use std::path::{Path, PathBuf};
 use std::process;
 use std::process::{Command, Stdio};
-use std::ptr::NonNull;
-use std::slice;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// Owned sherpa-onnx TTS engine.
-struct Engine(NonNull<sys::SherpaOnnxOfflineTts>);
+use g2p::English;
+use kitten::{Kitten, SAMPLE_RATE};
 
-// SAFETY: the engine has no thread affinity; it lives on the synthesis
-// thread once created.
-unsafe impl Send for Engine {}
+/// Longest phoneme string the model saw much of in training.
+const MAX_PHONEMES: usize = 350;
+/// Silence between sentences.
+const GAP: Duration = Duration::from_millis(150);
+/// More do not make the model faster.
+const THREADS: usize = 4;
 
-impl Drop for Engine {
-    fn drop(&mut self) {
-        // SAFETY: created by SherpaOnnxCreateOfflineTts and destroyed exactly once.
-        unsafe { sys::SherpaOnnxDestroyOfflineTts(self.0.as_ptr()) };
-    }
-}
-
-/// Owned generated audio.
-struct Generated(NonNull<sys::SherpaOnnxGeneratedAudio>);
-
-impl Drop for Generated {
-    fn drop(&mut self) {
-        // SAFETY: returned by SherpaOnnxOfflineTtsGenerateWithConfig, freed once.
-        unsafe { sys::SherpaOnnxDestroyOfflineTtsGeneratedAudio(self.0.as_ptr()) };
-    }
+struct Engine {
+    english: English,
+    kitten: Kitten,
 }
 
 /// Queued or playing utterances, and when the last one ended.
@@ -84,7 +63,7 @@ pub struct Tts {
 
 struct Synth {
     model_dir: PathBuf,
-    voice: i32,
+    voice: String,
     speed: f32,
     engine: Option<Engine>,
 }
@@ -96,15 +75,11 @@ fn respell(text: &str) -> String {
         .replace("Mate", "Mahteh")
 }
 
-fn cstr(p: &Path) -> Result<CString, String> {
-    CString::new(p.as_os_str().as_encoded_bytes()).map_err(|e| e.to_string())
-}
-
 impl Tts {
-    pub fn new(model_dir: PathBuf, voice: i32, speed: f32) -> Self {
+    pub fn new(model_dir: PathBuf, voice: &str, speed: f32) -> Self {
         let synth = Synth {
             model_dir,
-            voice: voice.max(0),
+            voice: voice.to_owned(),
             speed: if speed.is_finite() && speed > 0.0 {
                 speed
             } else {
@@ -160,7 +135,10 @@ impl Synth {
         let hit = cache.as_deref().and_then(load_cached);
         let rate = match &hit {
             Some((_, rate)) => *rate,
-            None => self.sample_rate()?,
+            None => {
+                self.engine()?;
+                SAMPLE_RATE
+            }
         };
         let (tx, chunks) = mpsc::channel();
         player
@@ -188,53 +166,16 @@ impl Synth {
         Ok(())
     }
 
-    fn engine(&mut self) -> Result<NonNull<sys::SherpaOnnxOfflineTts>, String> {
+    fn engine(&mut self) -> Result<&mut Engine, String> {
         if self.engine.is_none() {
-            let d = &self.model_dir;
-            // Kitten ships some sizes only quantized, others only in fp32.
-            let model = ["model.onnx", "model.int8.onnx"]
-                .iter()
-                .map(|f| d.join(f))
-                .find(|p| p.exists())
-                .ok_or_else(|| format!("no Kitten model in {}", d.display()))?;
-            let model = cstr(&model)?;
-            let voices = cstr(&d.join("voices.bin"))?;
-            let tokens = cstr(&d.join("tokens.txt"))?;
-            let data = cstr(&d.join("espeak-ng-data"))?;
-            let provider = c"cpu";
-            // SAFETY: an all-zero config is the documented "unset" state; every
-            // pointer stored in it refers to a CString that outlives the call,
-            // and sherpa-onnx copies the paths during creation.
-            let raw = unsafe {
-                let mut cfg: sys::SherpaOnnxOfflineTtsConfig = mem::zeroed();
-                cfg.model.kitten.model = model.as_ptr();
-                cfg.model.kitten.voices = voices.as_ptr();
-                cfg.model.kitten.tokens = tokens.as_ptr();
-                cfg.model.kitten.data_dir = data.as_ptr();
-                cfg.model.kitten.length_scale = 1.0;
-                cfg.model.num_threads = 2;
-                cfg.model.provider = provider.as_ptr();
-                cfg.max_num_sentences = 1;
-                sys::SherpaOnnxCreateOfflineTts(&raw const cfg)
-            };
-            let engine = NonNull::new(raw.cast_mut())
-                .ok_or_else(|| format!("cannot load TTS model from {}", d.display()))?;
-            self.engine = Some(Engine(engine));
+            self.engine = Some(Engine {
+                english: English::load(&self.model_dir.join("g2p"))?,
+                kitten: Kitten::load(&self.model_dir, &self.voice, THREADS)?,
+            });
         }
         self.engine
-            .as_ref()
-            .map(|e| e.0)
+            .as_mut()
             .ok_or_else(|| "TTS engine missing".into())
-    }
-
-    fn sample_rate(&mut self) -> Result<u32, String> {
-        let engine = self.engine()?;
-        // SAFETY: a getter on a live engine.
-        let rate = unsafe { sys::SherpaOnnxOfflineTtsSampleRate(engine.as_ptr()) };
-        u32::try_from(rate)
-            .ok()
-            .filter(|r| *r > 0)
-            .ok_or_else(|| "TTS reports an invalid sample rate".into())
     }
 
     /// Content address of a reply; the model path is a Nix store path, so a
@@ -261,49 +202,43 @@ impl Synth {
     }
 
     fn synthesize(&mut self, text: &str, piece: &mut dyn FnMut(&[f32])) -> Result<(), String> {
-        unsafe extern "C" fn trampoline(
-            samples: *const f32,
-            n: i32,
-            _progress: f32,
-            arg: *mut c_void,
-        ) -> i32 {
-            // SAFETY: `arg` is the `&mut &mut dyn FnMut` passed below, alive for
-            // the whole generate call; `samples` holds `n` floats during the
-            // callback.
-            unsafe {
-                let piece = &mut *arg.cast::<&mut dyn FnMut(&[f32])>();
-                if let Ok(n) = usize::try_from(n)
-                    && n > 0
-                    && !samples.is_null()
-                {
-                    piece(slice::from_raw_parts(samples, n));
+        let speed = self.speed;
+        let Engine { english, kitten } = self.engine()?;
+        let text = english.normalize(text);
+        let mut first = true;
+        for sentence in g2p::sentences(&text) {
+            for phonemes in wrap(&english.phonemes(sentence)?) {
+                if !first {
+                    piece(&silence(GAP));
                 }
+                piece(&kitten.speak(phonemes, speed, first)?);
+                first = false;
             }
-            1
         }
-        let (voice, speed) = (self.voice, self.speed);
-        let engine = self.engine()?;
-        let text = CString::new(text).map_err(|e| e.to_string())?;
-        let mut piece: &mut dyn FnMut(&[f32]) = piece;
-        // SAFETY: `engine` is live; `text`, `cfg` and `piece` outlive the call;
-        // an all-zero generation config is the documented default apart from
-        // the fields set.
-        let raw = unsafe {
-            let mut cfg: sys::SherpaOnnxGenerationConfig = mem::zeroed();
-            cfg.sid = voice;
-            cfg.speed = speed;
-            cfg.silence_scale = 0.2;
-            sys::SherpaOnnxOfflineTtsGenerateWithConfig(
-                engine.as_ptr(),
-                text.as_ptr(),
-                &raw const cfg,
-                Some(trampoline),
-                (&raw mut piece).cast(),
-            )
-        };
-        Generated(NonNull::new(raw.cast_mut()).ok_or("TTS generation failed")?);
         Ok(())
     }
+}
+
+fn silence(d: Duration) -> Vec<f32> {
+    let samples = d.as_millis() * u128::from(SAMPLE_RATE) / 1000;
+    vec![0.0; usize::try_from(samples).unwrap_or(0)]
+}
+
+/// An over-long phoneme string cut at spaces.
+fn wrap(mut phonemes: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    while let Some((limit, _)) = phonemes.char_indices().nth(MAX_PHONEMES) {
+        let cut = match phonemes[..limit].rfind(' ') {
+            Some(i) if i > 0 => i,
+            _ => limit,
+        };
+        out.push(&phonemes[..cut]);
+        phonemes = phonemes[cut..].trim();
+    }
+    if !phonemes.is_empty() {
+        out.push(phonemes);
+    }
+    out
 }
 
 /// Cache format: little-endian u32 sample rate followed by f32 samples.
@@ -384,6 +319,22 @@ fn play(u: &Utterance) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wraps_long_phoneme_strings_at_spaces() {
+        assert_eq!(wrap("ˈa bˈɛ"), ["ˈa bˈɛ"]);
+        assert!(wrap("").is_empty());
+        let long = "ˈabɛ ".repeat(100);
+        let chunks = wrap(long.trim());
+        assert_eq!(chunks.len(), 2);
+        assert_eq!(chunks[0].chars().count(), 349);
+        assert!(
+            chunks
+                .iter()
+                .all(|c| c.starts_with('ˈ') && c.ends_with('ɛ'))
+        );
+        assert_eq!(wrap(&"a".repeat(400))[0].chars().count(), MAX_PHONEMES);
+    }
 
     #[test]
     fn respells_club_mate() {
