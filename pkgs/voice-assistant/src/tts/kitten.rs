@@ -75,7 +75,13 @@ impl Kitten {
             return Err(format!("no voice {voice:?}"));
         }
         Ok(Kitten {
-            session: onnx::session(&dir.join("kitten_tts_2_mini.onnx"), threads)?,
+            // The weights are stored as int8 and computed with as floats;
+            // this lets them be converted once at load, not on every run.
+            session: onnx::session_with(
+                &dir.join("kitten_tts_2_mini.onnx"),
+                threads,
+                &[("session.disable_quant_qdq", "1")],
+            )?,
             vocab: read_vocab(&dir.join("vocab.json"))?,
             styles: read_styles(&dir.join("voices_en").join(format!("{voice}.npy")))?,
         })

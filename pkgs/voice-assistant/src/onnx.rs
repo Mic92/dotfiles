@@ -24,13 +24,24 @@ fn environment() -> Result<&'static Environment, String> {
 }
 
 pub fn session(model: &Path, threads: usize) -> Result<Session, String> {
+    session_with(model, threads, &[])
+}
+
+/// A session with extra `(key, value)` session config entries.
+pub fn session_with(
+    model: &Path,
+    threads: usize,
+    entries: &[(&str, &str)],
+) -> Result<Session, String> {
     let err = |e: &dyn std::fmt::Display| format!("{}: {e}", model.display());
-    Session::builder(environment()?)
+    let mut builder = Session::builder(environment()?)
         .map_err(|e| err(&e))?
         .with_intra_threads(threads)
-        .map_err(|e| err(&e))?
-        .commit_from_file(model)
-        .map_err(|e| err(&e))
+        .map_err(|e| err(&e))?;
+    for (key, value) in entries {
+        builder = builder.with_config_entry(key, value).map_err(|e| err(&e))?;
+    }
+    builder.commit_from_file(model).map_err(|e| err(&e))
 }
 
 pub fn tensor<T: ort::value::PrimitiveTensorElementType + std::fmt::Debug + Clone + 'static>(
