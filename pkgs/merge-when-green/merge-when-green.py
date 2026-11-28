@@ -606,8 +606,8 @@ def get_pr_message(message_arg: str | None, default_branch: str) -> tuple[str, s
     return split_message(msg)
 
 
-def worktree_clean() -> bool:
-    return run(["git", "diff", "HEAD", "--quiet"], check=False).returncode == 0
+def worktree_diff() -> str:
+    return run(["git", "diff", "HEAD"], capture=True).stdout
 
 
 def prepare_repository(default_branch: str) -> bool:
@@ -638,8 +638,10 @@ def prepare_repository(default_branch: str) -> bool:
         return False
 
     print_header("Checking formatting")
+    # Pre-existing uncommitted changes must not be mistaken for formatter output.
+    before_fmt = worktree_diff()
     fmt_ok = run(["flake-fmt"], check=False).returncode == 0
-    if fmt_ok and worktree_clean():
+    if fmt_ok and worktree_diff() == before_fmt:
         print_success("✓ Formatting ok")
         return True
     print_warning("Formatter changed files; folding fixes into commits with git-absorb")
@@ -654,7 +656,7 @@ def prepare_repository(default_branch: str) -> bool:
         ],
         check=False,
     )
-    if worktree_clean():
+    if worktree_diff() == before_fmt:
         print_success("✓ Formatting fixes absorbed; re-run to verify and push")
     elif sys.stdin.isatty() and IS_TTY:
         print_warning("Unabsorbed changes remain; opening lazygit")
