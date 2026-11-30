@@ -298,7 +298,8 @@ impl Assistant {
             self.speaking = false;
             self.reset_wake();
             if self.brain_asked {
-                self.start_listening(Vec::new());
+                // The question ending is the cue; a chime would only eat a quick "yes".
+                self.start_listening(Vec::new(), false);
             } else if mem::take(&mut self.resume_after_speech) {
                 self.unhush();
             }
@@ -315,7 +316,7 @@ impl Assistant {
                         .iter()
                         .map(|&s| f32::from(s) / 32768.0)
                         .collect();
-                    self.start_listening(wake);
+                    self.start_listening(wake, true);
                 } else {
                     let peak = self.wake.take_peak();
                     let history = &self.history;
@@ -603,7 +604,7 @@ impl Assistant {
         if !h.question {
             self.end_conversation(h.leave_paused);
         } else if !self.speaking {
-            self.start_listening(Vec::new());
+            self.start_listening(Vec::new(), true);
         }
     }
 
@@ -624,14 +625,20 @@ impl Assistant {
         }
     }
 
-    fn start_listening(&mut self, wake: Vec<f32>) {
+    fn start_listening(&mut self, wake: Vec<f32>, chime: bool) {
         if self.hushed.is_none() && !self.cfg.stdin {
             self.hushed = Some(hush::hush());
         }
-        self.sound("wake");
+        if chime {
+            self.sound("wake");
+        }
         self.vad.reset();
         self.state = State::Listening {
-            skip: if self.cfg.stdin { 0 } else { CHIME_SAMPLES },
+            skip: if chime && !self.cfg.stdin {
+                CHIME_SAMPLES
+            } else {
+                0
+            },
             wake,
             audio: Vec::with_capacity(MAX_LISTEN_SECS * RATE),
             guess: None,
