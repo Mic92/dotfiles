@@ -907,10 +907,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1794475042,
-        "narHash": "sha256-3LONGj1ZR+wtga6LnmL2gfeXntRA9w7LXGssZx9Tfac=",
+        "lastModified": 1795611630,
+        "narHash": "sha256-hw7wBuZYSXKo8wM5BgLuvTFSsUUCzi6MuXloMLwsWTU=",
         "ref": "main",
-        "rev": "171a8c77d6e8e2b5b99ce5870c042a2dbc2cda62",
+        "rev": "57b1bc4631404342419156005eb9ca2fd5b02553",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/Mic92/nixbot"
