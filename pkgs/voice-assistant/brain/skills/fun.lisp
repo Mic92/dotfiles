@@ -484,4 +484,42 @@ random order, ANSWER accepted by a name sounding alike or the exact position."
   (reply "Birthday" "Happy birthday"
          (pick *birthday-song* (and name (string-capitalize name)))))
 
+(defreplies *self-destruct*
+  "Self-destruct sequence initiated."
+  "Self-destruct armed. It's been an honour."
+  "Initiating self-destruct. Tell my timers I loved them.")
+
+(defvar *shutdown-sound* nil
+  "Overrides VA_SHUTDOWN_SOUND, which the saved image only sees when run.")
+
+(defn shutdown-sound () (or null string)
+  "The sound of a certain operating system giving up, if packaged."
+  (or *shutdown-sound* (uiop:getenvp "VA_SHUTDOWN_SOUND")))
+
+(defparameter *bomb-timer*
+  (concatenate 'string
+               "av://lavfi:aevalsrc='"
+               ;; 0: seconds in, 1: beeps a second, twelve times as many
+               ;; after seven seconds, 2: beeps so far.
+               "st(0,t-3);st(1,exp(0.355*min(ld(0),7)));st(2,(ld(1)-1)/0.355);"
+               ;; 70 ms blips that run into a flatline at the end.
+               "(between(ld(0),0,7)*lt(mod(ld(2),1),0.07*ld(1))+between(ld(0),7,8.5))"
+               "*0.3*(sin(2*PI*2000*t)+0.3*sin(2*PI*4000*t))':d=11.8")
+  "Three seconds of silence for the announcement, then a film bomb's timer:
+one pitch, ever faster, ending in a steady tone.")
+
+(defcommand self-destruct
+  (:join "![please] [initiate|initiates|initiated|start|starts|activate|activates|begin|engage]"
+         "[the|a|your] self"
+         "(destruct|destruction|destructing|destructs) [sequence|mode] [now|please]")
+  "!(destroy|destruct|detonate) yourself [now|please]"
+  "!blow yourself up [now|please]"
+  :examples ("Self-destruct." "Initiate self destruct sequence" "Destroy yourself!")
+  ;; No config: keep-open there would hold on the timer forever.
+  (apply #'spawn "mpv" "--no-config" "--really-quiet" "--no-video" *bomb-timer*
+         (a:ensure-list (shutdown-sound)))
+  ;; Once the last note has faded. The brain stays, it has no ears.
+  (run-later 16 "systemctl" "--user" "stop" "voice-assistant.service")
+  (reply "Self-destruct" "" (pick *self-destruct*)))
+
 (defskill fun)

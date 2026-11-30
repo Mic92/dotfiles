@@ -15,8 +15,14 @@
   playerctl,
   libnotify,
   android-tools,
+  fetchurl,
 }:
 let
+  # Not ours to redistribute, so it is fetched rather than checked in.
+  shutdownSound = fetchurl {
+    url = "https://archive.org/download/windows_xp_shutdown_sound/windows_xp_shutdown.ogg";
+    hash = "sha256-xHLmc13wigIWunBv6y64tdNhA47t9ZKR2fpD37io5Pw=";
+  };
   lisp = sbcl.withPackages (p: [
     p.coalton
     p.alexandria
@@ -62,7 +68,7 @@ let
       install -Dm755 va-brain $out/bin/va-brain
       # web lookups, the radio, players, notifications and the TV. noctalia,
       # systemctl and friends come from the session's PATH.
-      wrapProgram $out/bin/va-brain --prefix PATH : ${
+      wrapProgram $out/bin/va-brain --set-default VA_SHUTDOWN_SOUND ${shutdownSound} --prefix PATH : ${
         lib.makeBinPath [
           curl
           mpv

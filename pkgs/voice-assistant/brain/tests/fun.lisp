@@ -38,3 +38,23 @@
                 (subseq (va:fake-effects (setf said (va::perform (va::parse-text "tell a joke"))))
                         0 1)))
     (true (plusp (length (va::reply-speech said))))))
+
+(define-test self-destruct-phrasings
+  :parent va-tests
+  (with-focus ()
+    (dolist (text '("Self-destruct." "self destruct" "Initiate self destruct sequence"
+                    "Start the self-destruction" "initiates self-destruction."
+                    "Destroy yourself!" "blow yourself up"))
+      (is equal "Fun(SelfDestruct)" (parsed text) "~s" text))))
+
+(define-test self-destruct-beeps-then-shuts-down
+  :parent va-tests
+  (let* ((va::*shutdown-sound* "/sounds/xp.ogg")
+         (effects (va:fake-effects (va::perform (va::command-action 'va::self-destruct))))
+         (mpv (first effects)))
+    (is equal "mpv" (first mpv))
+    (true (search "aevalsrc" (car (last mpv 2))))
+    (is equal "/sounds/xp.ogg" (car (last mpv)))
+    (is equal '("systemd-run" "--user" "--quiet" "--collect" "--on-active=16"
+                "systemctl" "--user" "stop" "voice-assistant.service")
+        (second effects))))
