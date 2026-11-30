@@ -1167,11 +1167,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795631957,
-        "narHash": "sha256-osnDLTbeSeYsZZD4C6mqqxPF8OB/LjhdemW4sdlqR4o=",
+        "lastModified": 1795638897,
+        "narHash": "sha256-KEpTVSoETOhgSDIvgBI/3QylCJKV2Hwtp2b5mALiezU=",
         "owner": "Mic92",
         "repo": "tack",
-        "rev": "35eadd66eed77f8bc02c70e5ccf6bf32c9087555",
+        "rev": "420f07a748d11c5758e9a8036b872879655d9576",
         "type": "github"
       },
       "original": {
