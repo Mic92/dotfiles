@@ -735,11 +735,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795132862,
-        "narHash": "sha256-UENN17USwL1hRLnG3por24gUli7hIAZms+P6p/jVw/c=",
+        "lastModified": 1795737661,
+        "narHash": "sha256-YaKsEdUgmpEQ80/6EOQOK5z6ZCmVjoITh2DT4Xp2gyM=",
         "owner": "atahanyorganci",
         "repo": "nix-casks",
-        "rev": "ac3ada8151d0efec0414e0e19950023ee4884a92",
+        "rev": "d58cc493ebd3c9bd43e0b2bdf2a3ffbc34e90a86",
         "type": "github"
       },
       "original": {
