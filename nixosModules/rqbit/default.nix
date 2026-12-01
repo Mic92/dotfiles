@@ -38,6 +38,10 @@ in
     openFirewall = true;
   };
 
+  # The peer port lies in the ephemeral range: an outgoing connection of
+  # another service that happens to get it as source port blocks rqbit's bind.
+  boot.kernel.sysctl."net.ipv4.ip_local_reserved_ports" = 50000;
+
   systemd.services.rqbit.environment = {
     # Private tracker: no DHT, no UPnP
     RQBIT_DHT_DISABLE = "true";
