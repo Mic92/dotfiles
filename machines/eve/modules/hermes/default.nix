@@ -6,11 +6,7 @@
   ...
 }:
 let
-  # Upstream pins exact patch versions (prompt-toolkit, markdown) that lag
-  # behind our nixpkgs.
-  hermesPkg =
-    self.inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.hermes-agent.overridePythonAttrs
-      { dontCheckRuntimeDeps = true; };
+  hermesPkg = self.inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.hermes-agent;
   stateDir = "/var/lib/hermes";
   gen = config.clan.core.vars.generators.hermes;
 in
