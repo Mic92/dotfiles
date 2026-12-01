@@ -17,6 +17,14 @@
 
   srvos.boot.consoles = lib.mkDefault [ ];
 
+  # Uncapped, the ARC sweeps through all of RAM and leaves unmovable kernel
+  # pages behind, until no contiguous megabyte is left for other subsystems.
+  boot.kernelParams = [ "zfs.zfs_arc_max=${toString (32 * 1024 * 1024 * 1024)}" ];
+
+  # zram is the only swap device here; zswap in front of it just keeps the
+  # compressed pages in a second, less efficient pool.
+  disabledModules = [ ../../nixosModules/zswap.nix ];
+
   imports = [
     self.nixosModules.default
     self.inputs.srvos.nixosModules.server
