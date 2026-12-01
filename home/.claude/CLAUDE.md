@@ -2,6 +2,7 @@
 
 - fd, rg, dnsutils, lsof, gdb, binutils, graphicsmagick (gm)
 - On Linux: strace/sysdig/bcc
+- sudo uses fprint and requires my confirmation
 
 ## General Guidelines
 
