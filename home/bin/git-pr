@@ -48,7 +48,7 @@ def run_treefmt(merge_base: str) -> None:
             quiet=True,
         ).stdout.strip()
 
-        has_treefmt = f'(val: val ? {current_system} && (val.{current_system}.name == "treefmt" || val.{current_system}.name == "treefmt-nix"))'
+        has_treefmt = f'(val: val ? {current_system} && builtins.match "treefmt.*" val.{current_system}.name != null)'
         result = run(
             ["nix", "eval", ".#formatter", "--apply", has_treefmt],
             stdout=subprocess.PIPE,
