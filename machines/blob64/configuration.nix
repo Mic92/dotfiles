@@ -44,4 +44,9 @@
   # Mounted by zfs-mount.service; an additional fstab entry races with it.
   boot.zfs.extraPools = [ "zdata" ];
 
+  # The borg repos live on zdata and outlive the root disk, so their owner
+  # must not depend on the order in which dynamic ids get allocated.
+  users.users.borg.uid = 999;
+  users.groups.borg.gid = 999;
+
 }
