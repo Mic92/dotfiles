@@ -38,6 +38,26 @@ let
           );
       });
 
+  # Resuming pi after a core stop or reboot (OSC 7577, herdr-core#429 and
+  # #433) is merged but not in 0.1.22.
+  herdrCore =
+    if lib.versionOlder "0.1.22" aiTools.herdr-core.version then
+      lib.warn "herdr-core ${aiTools.herdr-core.version} has OSC 7577 resume: drop the override in home-manager/modules/ai.nix" aiTools.herdr-core
+    else
+      aiTools.herdr-core.overrideAttrs (
+        final: prev: {
+          src = prev.src.override {
+            tag = null;
+            rev = "2e8043a2a47db0130943135805f4ec82c2a764bd";
+            hash = "sha256-xFFcmqA8AdSao8ZpEcXRmsIcNIyrtnqrLJ8y10f5Jyw=";
+          };
+          cargoDeps = pkgs.rustPlatform.fetchCargoVendor {
+            inherit (final) pname version src;
+            hash = "sha256-1kMap3OE7cHJo5ZfpYxJ6ddydKx3mJCGC+QcdDBW6+U=";
+          };
+        }
+      );
+
   # herdr-app's shipped layouts and mods are read-only and clones never get
   # upstream updates, so derive the personal variants from the packaged
   # source instead: a tab bar that labels unnamed tabs with their program
@@ -45,7 +65,7 @@ let
   # home/.config/herdr-app/layouts/mic92.json.
   herdrAppSrc = aiTools.herdr-app.src;
   # mods/copy-mode's ctrl-v needs a rectangular terminal.select.
-  herdrApp = aiTools.herdr-app.overrideAttrs (old: {
+  herdrApp = (aiTools.herdr-app.override { herdr-core = herdrCore; }).overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./herdr-app-block-selection.patch ];
   });
   herdrTabs = pkgs.runCommand "herdr-app-tabs-auto" { } ''
@@ -125,7 +145,7 @@ in
   # always match the installed versions.
   # Copied out so the 90MB source tree stays out of the profile closure.
   home.file.".claude/skills/herdr-core".source = pkgs.runCommand "herdr-core-skill" { } ''
-    cp -r ${aiTools.herdr-core.src}/skills/herdr-core $out
+    cp -r ${herdrCore.src}/skills/herdr-core $out
   '';
 
   # recursive: the app writes jsconfig.json and .d.ts files next to each mod.
@@ -180,7 +200,7 @@ in
     aiTools.jscpd
     herdrApp
     # hc: herdr-app only puts it on its own PATH
-    aiTools.herdr-core
+    herdrCore
     pkgs.pueue
     # interpreter for the pi-agent-extensions nushell tool
     pkgs.nushell
