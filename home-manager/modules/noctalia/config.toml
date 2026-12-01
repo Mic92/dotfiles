@@ -109,7 +109,7 @@ max_length = 200
 style = "focus_hint"
 focused_color = "primary"
 occupied_color = "on_surface_variant"
-empty_color = "surface_variant"
+empty_color = "surface_container"
 hide_when_empty = false
 
 [widget.media]
