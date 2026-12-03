@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -20,7 +19,8 @@ in
     mediaDir = "/var/lib/paperless/media";
     consumptionDir = "/var/lib/paperless/consume";
     consumptionDirIsPublic = true;
-    passwordFile = config.clan.core.vars.generators.paperless.files.paperless-admin-password.path;
+    # The module passes this path to LoadCredential=.
+    passwordFile = "/run/bunker-creds.sock";
     domain = hostname;
     settings = {
       PAPERLESS_DBHOST = "/run/postgresql";
@@ -49,14 +49,6 @@ in
       PAPERLESS_HTTP_REMOTE_USER_HEADER_NAME = "HTTP_REMOTE_USER";
       PAPERLESS_LOGOUT_REDIRECT_URL = "/"; # Redirect to root after logout
     };
-  };
-
-  clan.core.vars.generators.paperless = {
-    files.paperless-admin-password = { };
-    runtimeInputs = [ pkgs.xkcdpass ];
-    script = ''
-      xkcdpass -n 3 -d - | tr -d '\n' > $secrets/paperless-admin-password
-    '';
   };
 
   # Add the paperless_perms Django app to PYTHONPATH for all paperless

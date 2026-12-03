@@ -1,5 +1,6 @@
 { pkgs, config, ... }:
 let
+  credentials = "/run/credentials/grafana.service";
   ldap = pkgs.writeTextFile {
     name = "ldap.toml";
     text = ''
@@ -7,7 +8,7 @@ let
       host = "127.0.0.1"
       port = 3890
       bind_dn = "uid=grafana,ou=people,dc=eve"
-      bind_password = "$__file{${config.clan.core.vars.generators.lldap-grafana.files.bind-password.path}}"
+      bind_password = "$__file{${credentials}/lldap-bind-password}"
       search_filter = "(&(memberOf=cn=grafana,ou=groups,dc=eve)(|(mail=%s)(uid=%s)))"
       search_base_dns = ["ou=people,dc=eve"]
 
@@ -107,7 +108,7 @@ in
         enabled = true;
         host = "mail.thalheim.io:587";
         user = "grafana@thalheim.io";
-        password = "$__file{${config.clan.core.vars.generators.lldap-grafana.files.bind-password.path}}";
+        password = "$__file{${credentials}/lldap-bind-password}";
         fromAddress = "grafana@thalheim.io";
       };
 
@@ -120,7 +121,7 @@ in
 
       security = {
         admin_password = "$__file{${config.sops.secrets.grafana-admin-password.path}}";
-        secret_key = "$__file{${config.clan.core.vars.generators.grafana.files.secret-key.path}}";
+        secret_key = "$__file{${credentials}/secret-key}";
       };
     };
   };
@@ -132,7 +133,7 @@ in
   ];
   services.lldap.ensureUsers.grafana = {
     email = "grafana@thalheim.io";
-    passwordFile = config.clan.core.vars.generators.lldap-grafana.files.bind-password.path;
+    passwordFile = "/run/credentials/lldap-ensure.service/grafana-password";
     groups = [
       "lldap_strict_readonly"
       "mail"
@@ -141,30 +142,6 @@ in
 
   # shared with fluent-bit, which runs as root and can still read it
   clan.core.vars.generators.promtail.files."password".owner = "grafana";
-
-  clan.core.vars.generators.lldap-grafana = {
-    files.bind-password.owner = "grafana";
-    runtimeInputs = [
-      pkgs.openssl
-      pkgs.coreutils
-    ];
-    script = ''
-      openssl rand -base64 24 | tr -d '\n' > "$out/bind-password"
-    '';
-  };
-
-  clan.core.vars.generators.grafana = {
-    files.secret-key = {
-      owner = "grafana";
-    };
-    runtimeInputs = [
-      pkgs.openssl
-      pkgs.coreutils
-    ];
-    script = ''
-      openssl rand -hex 32 > "$out"/secret-key
-    '';
-  };
 
   services.nginx.virtualHosts."grafana.thalheim.io" = {
     useACMEHost = "thalheim.io";

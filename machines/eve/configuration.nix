@@ -23,6 +23,7 @@
 
   imports = [
     self.nixosModules.default
+    ../../nixosModules/bunker.nix
     self.inputs.srvos.nixosModules.server
     self.inputs.srvos.nixosModules.mixins-nginx
     self.inputs.srvos.nixosModules.hardware-hetzner-online-amd

@@ -196,6 +196,10 @@
 
     crane.url = "github:ipetkov/crane";
 
+    secret-bunker-iroh.url = "github:Mic92/secret-bunker-iroh/systemd";
+    secret-bunker-iroh.inputs.nixpkgs.follows = "nixpkgs";
+    secret-bunker-iroh.inputs.systems.follows = "systems";
+
     llm-agents = {
       url = "github:numtide/llm-agents.nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -262,6 +266,7 @@
         ./pkgs/flake-module.nix
         ./openwrt/flake-module.nix
         ./checks/flake-module.nix
+        ./bunker/flake-module.nix
       ];
       flake =
         let

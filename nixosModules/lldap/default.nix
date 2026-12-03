@@ -4,7 +4,7 @@
 # The key_seed is shared between eve and eva: the replica receives a copy
 # of the primary's database (see sync-primary.nix/sync-replica.nix) and
 # the password records are only usable with the same key.
-{ pkgs, config, ... }:
+{ pkgs, ... }:
 let
   lldap = pkgs.lldap.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [
@@ -12,27 +12,9 @@ let
     ];
     cargoHash = "sha256-Ik8IZnADCcpn0WBfptHi7sf0uREJjOE2jCV8LP/EyBE=";
   });
-  vars = config.clan.core.vars.generators.lldap;
   credentialsDir = "/run/credentials/lldap.service";
 in
 {
-  clan.core.vars.generators.lldap = {
-    share = true;
-    files.key-seed = { };
-    files.jwt-secret = { };
-    files.admin-password = { };
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.xkcdpass
-      pkgs.openssl
-    ];
-    script = ''
-      xkcdpass -d - -n 4 | tr -d '\n' > "$out/admin-password"
-      openssl rand -hex 32 | tr -d '\n' > "$out/key-seed"
-      openssl rand -hex 32 | tr -d '\n' > "$out/jwt-secret"
-    '';
-  };
-
   services.lldap = {
     enable = true;
     package = lldap;
@@ -48,11 +30,7 @@ in
     };
   };
 
-  systemd.services.lldap.serviceConfig.LoadCredential = [
-    "key-seed:${vars.files.key-seed.path}"
-    "jwt-secret:${vars.files.jwt-secret.path}"
-    "admin-password:${vars.files.admin-password.path}"
-  ];
+  # The credentials are declared in bunker/lldap.nix.
 
   networking.firewall.interfaces."tinc.retiolum".allowedTCPPorts = [
     3890 # ldap

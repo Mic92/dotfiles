@@ -77,9 +77,6 @@ in
         Type = "oneshot";
         RemainAfterExit = true;
         StateDirectory = "lldap-ensure";
-        LoadCredential = [
-          "admin-password:${config.clan.core.vars.generators.lldap.files.admin-password.path}"
-        ];
         ExecStart = lib.concatStringsSep " " [
           "${pkgs.python3.interpreter} ${./ensure.py}"
           "--port ${toString cfg.settings.http_port}"

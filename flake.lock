@@ -1065,6 +1065,7 @@
         "noctalia-plugins": "noctalia-plugins",
         "punchcard": "punchcard",
         "radicle-mirror": "radicle-mirror",
+        "secret-bunker-iroh": "secret-bunker-iroh",
         "sops-nix": "sops-nix",
         "srvos": "srvos",
         "strace-macos": "strace-macos",
@@ -1074,6 +1075,30 @@
         "tincr": "tincr",
         "treefmt-nix": "treefmt-nix",
         "tribuchet": "tribuchet"
+      }
+    },
+    "secret-bunker-iroh": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "systems": [
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796483108,
+        "narHash": "sha256-rioC3WJuulJFRG6EdeM3RUgjT18vskV2Ag6+lwA3uLQ=",
+        "owner": "Mic92",
+        "repo": "secret-bunker-iroh",
+        "rev": "a313e8c7ce009a36373d46c8cb6912c3029b58b5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "ref": "systemd",
+        "repo": "secret-bunker-iroh",
+        "type": "github"
       }
     },
     "sops-nix": {
