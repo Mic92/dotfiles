@@ -19,8 +19,11 @@
 
   _module.args.fleet = import ../machines/fleet.nix;
 
-  # Placeholder until the bunker runs on eve.
+  # Placeholder until the bunker runs on eve, see machines/eve/modules/bunker.nix.
   bunker.id = lib.mkDefault "0000000000000000000000000000000000000000000000000000000000000000";
+  # eve. Without an address, hosts find the bunker by its id through the
+  # public iroh relays.
+  bunker.addr = lib.mkDefault [ "135.181.61.171:4433" ];
 
   identities = {
     joerg = {
