@@ -30,7 +30,7 @@ lib.mkMerge [
       khard # CardDAV address book
 
       # Password management for email
-      rbw # Bitwarden CLI (already used in your mbsync config)
+      selfPkgs.rbw # Bitwarden CLI (already used in your mbsync config)
 
       # Optional tools
       msmtp-with-sent # msmtp wrapper that saves to Sent folder

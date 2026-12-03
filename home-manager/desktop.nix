@@ -75,7 +75,7 @@
       hyperfine
 
       q
-      rbw
+      self.packages.${pkgs.stdenv.hostPlatform.system}.rbw
       self.packages.${pkgs.stdenv.hostPlatform.system}.rbw-pinentry
       # to fix xdg-open
       glib
