@@ -1,8 +1,12 @@
 # Every backup client has its own ssh key and repository passphrase. The
 # public keys are published to a group that the server reads.
-{ kinds, lib, ... }:
+{
+  fleet,
+  kinds,
+  lib,
+  ...
+}:
 let
-  fleet = import ../machines/fleet.nix;
   authorizedKeys = "bunker-file-borgbackup-authorized-keys";
 in
 {

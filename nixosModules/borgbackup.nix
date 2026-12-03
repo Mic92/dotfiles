@@ -1,11 +1,11 @@
 {
   config,
+  fleet,
   lib,
   pkgs,
   ...
 }:
 let
-  fleet = import ../machines/fleet.nix;
   inherit (fleet.borgbackup) server directory;
   host = config.networking.hostName;
   clients = fleet.withTag "backup";

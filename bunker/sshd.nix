@@ -1,0 +1,44 @@
+# Host keys are made here and not on the host, because the certificate
+# needs the public key and a host needs its key before it has network.
+# An install script puts the key on the host.
+{
+  config,
+  fleet,
+  kinds,
+  lib,
+  mkKind,
+  pkgs,
+  ...
+}:
+let
+  hostKey = host: "ssh-host-key-${host}";
+  certificate =
+    host:
+    let
+      principals = map (domain: "${host}.${domain}") fleet.sshd.domains;
+    in
+    mkKind {
+      scope = "host";
+      inputs = {
+        ca = config.shared.ssh-ca;
+        host = config.shared.${hostKey host};
+      };
+      validation = principals;
+      runtimeInputs = [ pkgs.openssh ];
+      script = ''
+        cp "$in/host.public-key" host.pub
+        ssh-keygen -q -s "$in/ca" -I ${host} -h -n ${lib.concatStringsSep "," principals} host.pub
+        mv host-cert.pub "$out/value"
+      '';
+    };
+in
+{
+  shared = {
+    ssh-ca = kinds.sshKey { };
+  }
+  // lib.mapAttrs' (host: _: lib.nameValuePair (hostKey host) (kinds.sshKey { })) fleet.hosts;
+
+  hosts = lib.mapAttrs (host: _: {
+    consumers.bunker-file-ssh-host-cert.value = certificate host;
+  }) fleet.hosts;
+}

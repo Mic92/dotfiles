@@ -2,7 +2,6 @@
 self:
 let
   inherit (self.inputs) clan-core nixpkgs;
-  lib = nixpkgs.lib;
 in
 clan-core.lib.clan {
   inherit self;
@@ -10,12 +9,6 @@ clan-core.lib.clan {
   meta.name = "mic92";
 
   inventory = {
-    tags =
-      { config, ... }:
-      {
-        wireguard-peers = builtins.filter (name: name != "eve" && name != "eva") config.nixos;
-      };
-
     machines = {
       eve.deploy = {
         targetHost = "root@eve.i";
@@ -46,64 +39,6 @@ clan-core.lib.clan {
         module.name = "emergency-access";
         module.input = "clan-core";
         roles.default.tags.nixos = { };
-      };
-
-      sshd-mic92 = {
-        module.name = "sshd";
-        module.input = "clan-core";
-        roles.server.tags.nixos = { };
-        roles.client.tags.nixos = { };
-        # tor-hidden-service
-        roles.client.extraModules = [ ../nixosModules/ssh.nix ];
-        # searchDomains on the server role end up as principals in the host
-        # certificates; without them connections via e.g. eve.i warn about
-        # "name is not a listed principal".
-        roles.server.settings = {
-          certificate.searchDomains = [
-            "i"
-            "r"
-            "local"
-            "onion"
-            "thalheim.io"
-          ];
-        };
-        roles.client.settings = {
-          certificate.searchDomains = [
-            "i"
-            "r"
-            "local"
-            "onion"
-            "thalheim.io"
-          ];
-        };
-      };
-
-      wireguard = {
-        module.name = "wireguard";
-        module.input = "clan-core";
-
-        roles.controller.settings.domain = "x";
-        roles.peer.settings.domain = "x";
-
-        roles.controller.machines.eva = {
-          settings = {
-            endpoint = "eva.i";
-            port = 51820;
-          };
-        };
-        roles.controller.machines.eve = {
-          settings = {
-            endpoint = "eve.i";
-            port = 51821;
-          };
-        };
-
-        roles.peer.settings.controller = "eva";
-        roles.peer.tags.wireguard-peers = { };
-
-        roles.peer.machines.turingmachine.settings.controller = lib.mkForce "eve";
-        roles.peer.machines.jacquardmachine.settings.controller = "eva";
-        roles.peer.machines.evo.settings.controller = "eva";
       };
 
       internet = {

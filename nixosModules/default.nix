@@ -5,6 +5,7 @@
 }:
 {
   srvos.flake = self;
+  _module.args.fleet = import ../machines/fleet.nix;
   documentation.info.enable = false;
   clan.core.settings.state-version.enable = true;
 
@@ -17,6 +18,8 @@
   imports = [
     ./bunker.nix
     ./borgbackup.nix
+    ./sshd.nix
+    ./wireguard.nix
     ./nix-path.nix
     ./nix-grpc-cert.nix
     ./acme.nix

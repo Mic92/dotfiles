@@ -2,20 +2,22 @@
 # `nix run .#bunker-apply` brings the bunker in line with it.
 {
   lib,
+  fleet,
   mkKind,
   pkgs,
   ...
 }:
-let
-  fleet = import ../machines/fleet.nix;
-in
 {
   imports = [
     ./borgbackup.nix
     ./lldap.nix
+    ./sshd.nix
+    ./wireguard.nix
     ../machines/eve/secrets.nix
     ../machines/eva/secrets.nix
   ];
+
+  _module.args.fleet = import ../machines/fleet.nix;
 
   # Placeholder until the bunker runs on eve.
   bunker.id = lib.mkDefault "0000000000000000000000000000000000000000000000000000000000000000";
