@@ -16,6 +16,8 @@
     '';
   };
 
+  services.borgbackup.jobs.storagebox.repo = "ssh://u664466-sub2@u664466.your-storagebox.de:23/./eve";
+
   environment.systemPackages = [ pkgs.cifs-utils ];
 
   fileSystems."/mnt/storagebox" = {

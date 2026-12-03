@@ -13,7 +13,6 @@ clan-core.lib.clan {
     tags =
       { config, ... }:
       {
-        backup = builtins.filter (name: name != "blob64" && name != "installer") config.nixos;
         wireguard-peers = builtins.filter (name: name != "eve" && name != "eva") config.nixos;
       };
 
@@ -47,20 +46,6 @@ clan-core.lib.clan {
         module.name = "emergency-access";
         module.input = "clan-core";
         roles.default.tags.nixos = { };
-      };
-
-      borgbackup-blob64 = {
-        module.name = "borgbackup";
-        module.input = "clan-core";
-        roles.server.machines.blob64 = { };
-        roles.server.settings = {
-          directory = "/zdata/borg";
-        };
-        roles.client.tags.backup = { };
-        roles.client.extraModules = [ ../nixosModules/borgbackup.nix ];
-        roles.client.machines.eve.settings.destinations.storagebox = {
-          repo = "ssh://u664466-sub2@u664466.your-storagebox.de:23/./eve";
-        };
       };
 
       sshd-mic92 = {

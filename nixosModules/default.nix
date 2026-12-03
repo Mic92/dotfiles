@@ -15,6 +15,8 @@
   zramSwap.enable = true;
 
   imports = [
+    ./bunker.nix
+    ./borgbackup.nix
     ./nix-path.nix
     ./nix-grpc-cert.nix
     ./acme.nix
