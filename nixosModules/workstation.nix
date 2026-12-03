@@ -116,8 +116,13 @@
 
   # User management
   users.mutableUsers = false;
-  users.users.joerg.hashedPasswordFile =
-    config.clan.core.vars.generators.user-password-root.files.user-password-hash.path;
+  # The hash is read when users are created at boot, before the secret
+  # bunker can be asked. The file is therefore kept on disk.
+  users.users.joerg.hashedPasswordFile = config.services.bunker-creds.files.joerg-password-hash.path;
+  services.bunker-creds.files.joerg-password-hash = {
+    credentials = [ "hash@user-joerg" ];
+    path = "/var/lib/bunker-files/joerg-password-hash";
+  };
 
   # Network
   networking.networkmanager.enable = lib.mkDefault true;

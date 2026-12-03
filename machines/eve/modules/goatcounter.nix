@@ -26,11 +26,14 @@
     };
   };
 
-  services.bunker-creds.files.goatcounter-env.restartUnits = [ "goatcounter" ];
+  services.bunker-creds.files.goatcounter-env = {
+    credentials = [ "env@goatcounter" ];
+    restartUnits = [ "goatcounter" ];
+  };
 
   services.lldap.ensureUsers.goatcounter = {
     email = "goatcounter@thalheim.io";
-    passwordFile = "/run/credentials/lldap-ensure.service/goatcounter-password";
+    passwordFile = "/run/credentials/lldap-ensure.service/password@goatcounter";
     groups = [ "mail" ];
   };
 

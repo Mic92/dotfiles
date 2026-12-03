@@ -41,4 +41,5 @@ in
     extraHostNames = map (domain: "*.${domain}") fleet.sshd.domains;
     publicKeyFile = ../darwinModules/ssh-ca.pub;
   };
+  services.bunker-creds.pinned."ssh-ca@public" = ../darwinModules/ssh-ca.pub;
 }

@@ -1,41 +1,23 @@
 # OpenAI-compatible gateway in front of our Qwen deployments. p0 is the
 # primary backend; jack (self-hosted vLLM, often down for experiments) is
 # only used when p0 fails. Clients see a single model name and one key.
-{ config, pkgs, ... }:
+{ config, ... }:
 let
   port = 4000;
-  gen = config.clan.core.vars.generators.litellm;
   model = "qwen3.8-27b";
 in
 {
-  clan.core.vars.generators.p0-inference = {
-    files.api-key.secret = true;
-    prompts.api-key.description = "API key for https://inference.p0.contact";
-    script = ''
-      cp "$prompts/api-key" "$out/api-key"
-    '';
-  };
 
-  clan.core.vars.generators.litellm = {
-    dependencies = [ "p0-inference" ];
-    files.master-key.secret = true;
-    files.env.secret = true;
-    runtimeInputs = [ pkgs.openssl ];
-    script = ''
-      key="sk-$(openssl rand -hex 32)"
-      printf '%s' "$key" > "$out/master-key"
-      {
-        echo "LITELLM_MASTER_KEY=$key"
-        echo "P0_API_KEY=$(< "$in/p0-inference/api-key")"
-      } > "$out/env"
-    '';
+  services.bunker-creds.files.litellm-env = {
+    credentials = [ "env@litellm" ];
+    restartUnits = [ "litellm" ];
   };
 
   services.litellm = {
     enable = true;
     host = "::";
     inherit port;
-    environmentFile = gen.files.env.path;
+    environmentFile = config.services.bunker-creds.files.litellm-env.path;
     settings = {
       model_list = [
         {

@@ -11,5 +11,6 @@ in
 {
   hosts.eve.consumers.lldap = lldap;
   hosts.eva.consumers.lldap = lldap;
-  hosts.eve.consumers.lldap-ensure.admin-password = config.hosts.eve.consumers.lldap.admin-password;
+  hosts.eve.consumers.lldap-ensure."admin-password@lldap" =
+    config.hosts.eve.consumers.lldap.admin-password;
 }

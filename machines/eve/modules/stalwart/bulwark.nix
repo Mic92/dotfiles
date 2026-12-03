@@ -8,16 +8,15 @@
     settings = {
       branding.appName = "thalheim.io mail";
       jmapServerUrl = "https://jmap.thalheim.io";
-      sessionSecretFile = config.clan.core.vars.generators.bulwark.files.session-secret.path;
+      sessionSecretFile = config.services.bunker-creds.files.bulwark-session-secret.path;
       settingsSyncEnabled = true;
     };
   };
 
-  clan.core.vars.generators.bulwark = {
-    files.session-secret.owner = "bulwark";
-    script = ''
-      head -c 32 /dev/urandom | base64 | tr -d '\n' > "$out/session-secret"
-    '';
+  services.bunker-creds.files.bulwark-session-secret = {
+    credentials = [ "session-secret@bulwark" ];
+    owner = "bulwark";
+    restartUnits = [ "bulwark" ];
   };
 
   services.nginx.virtualHosts."mail.thalheim.io" = {

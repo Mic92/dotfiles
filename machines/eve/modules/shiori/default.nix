@@ -1,17 +1,13 @@
-{ config, pkgs, ... }:
+{ config, ... }:
 {
   services.shiori.enable = true;
   services.shiori.port = 4378;
-  services.shiori.environmentFile = config.clan.core.vars.generators.shiori.files.shiori-env.path;
-  services.shiori.databaseUrl = "postgres:///shiori?host=/run/postgresql";
-
-  clan.core.vars.generators.shiori = {
-    files.shiori-env = { };
-    runtimeInputs = with pkgs; [ openssl ];
-    script = ''
-      printf "SHIORI_HTTP_SECRET_KEY=%s\n" "$(openssl rand -hex 16)" > $secrets/shiori-env
-    '';
+  services.shiori.environmentFile = config.services.bunker-creds.files.shiori-env.path;
+  services.bunker-creds.files.shiori-env = {
+    credentials = [ "env@shiori" ];
+    restartUnits = [ "shiori" ];
   };
+  services.shiori.databaseUrl = "postgres:///shiori?host=/run/postgresql";
 
   services.postgresql.ensureDatabases = [ "shiori" ];
   services.postgresql.ensureUsers = [

@@ -8,25 +8,26 @@
 let
   hermesPkg = self.inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.hermes-agent;
   stateDir = "/var/lib/hermes";
-  gen = config.clan.core.vars.generators.hermes;
+  files = config.services.bunker-creds.files;
+  # The container cannot load credentials from the secret bunker itself,
+  # so each one is written to a file on the host first.
+  credentials = {
+    slack-bot-token = "hermes";
+    slack-app-token = "hermes";
+    anthropic-api-key = "hermes";
+    ldap-password = "hermes";
+    master-key = "litellm";
+  };
 in
 {
-  # Slack credentials for the Hermes gateway.
-  clan.core.vars.generators.hermes = {
-    files.slack-bot-token.secret = true;
-    files.slack-app-token.secret = true;
-    files.anthropic-api-key.secret = true;
 
-    prompts.slack-bot-token.description = "Slack bot token (xoxb-…) for the Hermes app";
-    prompts.slack-app-token.description = "Slack app-level token (xapp-…) with connections:write";
-    prompts.anthropic-api-key.description = "Anthropic token";
-
-    script = ''
-      cp "$prompts/slack-bot-token" "$out/slack-bot-token"
-      cp "$prompts/slack-app-token" "$out/slack-app-token"
-      cp "$prompts/anthropic-api-key" "$out/anthropic-api-key"
-    '';
-  };
+  services.bunker-creds.files = lib.mapAttrs' (
+    name: group:
+    lib.nameValuePair "${group}-${name}" {
+      credentials = [ "${name}@${group}" ];
+      restartUnits = [ "container@hermes" ];
+    }
+  ) credentials;
 
   users.users.hermes = {
     isSystemUser = true;
@@ -36,18 +37,9 @@ in
   users.groups.hermes.gid = 2001;
   nix.settings.extra-allowed-users = [ "hermes" ];
 
-  clan.core.vars.generators.hermes-ldap = {
-    files.password = { };
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.openssl
-    ];
-    script = ''openssl rand -hex 32 | tr -d '\n' > "$out/password"'';
-  };
-
   services.lldap.ensureUsers.hermes = {
     email = "hermes@thalheim.io";
-    passwordFile = config.clan.core.vars.generators.hermes-ldap.files.password.path;
+    passwordFile = "/run/credentials/lldap-ensure.service/ldap-password@hermes";
     groups = [ "lldap_strict_readonly" ];
   };
 
@@ -75,11 +67,11 @@ in
     bindMounts."/run/postgresql".isReadOnly = true;
 
     extraFlags = [
-      "--load-credential=slack-bot-token:${gen.files.slack-bot-token.path}"
-      "--load-credential=slack-app-token:${gen.files.slack-app-token.path}"
-      "--load-credential=anthropic-api-key:${gen.files.anthropic-api-key.path}"
-      "--load-credential=ldap-password:${config.clan.core.vars.generators.hermes-ldap.files.password.path}"
-      "--load-credential=inference-api-key:${config.clan.core.vars.generators.litellm.files.master-key.path}"
+      "--load-credential=slack-bot-token:${files.hermes-slack-bot-token.path}"
+      "--load-credential=slack-app-token:${files.hermes-slack-app-token.path}"
+      "--load-credential=anthropic-api-key:${files.hermes-anthropic-api-key.path}"
+      "--load-credential=ldap-password:${files.hermes-ldap-password.path}"
+      "--load-credential=inference-api-key:${files.litellm-master-key.path}"
     ];
 
     config = _: {

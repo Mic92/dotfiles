@@ -78,9 +78,7 @@ in
           url = "https://loki.r";
           basicAuth = true;
           basicAuthUser = "promtail@thalheim.io";
-          secureJsonData.basicAuthPassword = "$__file{${
-            config.clan.core.vars.generators.promtail.files."password".path
-          }}";
+          secureJsonData.basicAuthPassword = "$__file{/run/credentials/grafana.service/password@loki}";
           isDefault = true;
         }
       ];
@@ -133,7 +131,7 @@ in
   ];
   services.lldap.ensureUsers.grafana = {
     email = "grafana@thalheim.io";
-    passwordFile = "/run/credentials/lldap-ensure.service/grafana-password";
+    passwordFile = "/run/credentials/lldap-ensure.service/lldap-bind-password@grafana";
     groups = [
       "lldap_strict_readonly"
       "mail"
@@ -141,7 +139,6 @@ in
   };
 
   # shared with fluent-bit, which runs as root and can still read it
-  clan.core.vars.generators.promtail.files."password".owner = "grafana";
 
   services.nginx.virtualHosts."grafana.thalheim.io" = {
     useACMEHost = "thalheim.io";

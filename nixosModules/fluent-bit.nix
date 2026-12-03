@@ -1,14 +1,9 @@
 {
-  config,
   lib,
   pkgs,
   ...
 }:
 let
-  # Re-use the existing shared `promtail` var so the already-provisioned
-  # loki basic-auth password keeps working without re-prompting on every host.
-  passwordFile = config.clan.core.vars.generators.promtail.files."password".path;
-
   # Stream labels (low cardinality, indexed by loki).
   labelKeys = [
     "host"
@@ -29,12 +24,6 @@ let
   wasmFilter = pkgs.callPackage ./fluent-bit-filter-wasm/package.nix { };
 in
 {
-  clan.core.vars.generators.promtail = {
-    files."password" = { };
-    prompts.password.type = "hidden";
-    share = true;
-  };
-
   services.fluent-bit = {
     enable = true;
     settings = {
@@ -124,14 +113,14 @@ in
       RuntimeMaxSec = "1d";
       StateDirectory = "fluent-bit";
       RuntimeDirectory = "fluent-bit";
-      LoadCredential = "loki-password:${passwordFile}";
       EnvironmentFile = "-/run/fluent-bit/env";
     };
+    # The password is the credential password@loki, see bunker/logs.nix.
     # fluent-bit's loki output cannot read the password from a file, so turn the
     # credential into an env var before the main process starts.
     preStart = ''
       umask 0077
-      printf 'LOKI_PASSWORD=%s\n' "$(cat "$CREDENTIALS_DIRECTORY/loki-password")" \
+      printf 'LOKI_PASSWORD=%s\n' "$(cat "$CREDENTIALS_DIRECTORY/password@loki")" \
         > /run/fluent-bit/env
     '';
   };

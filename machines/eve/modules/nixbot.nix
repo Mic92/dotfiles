@@ -50,80 +50,6 @@ let
   webUnixSocket = "/run/nixbot/web.sock";
 in
 {
-  # Credentials of the "buildbot" user on git.thalheim.io
-  clan.core.vars.generators.buildbot-gitea = {
-    files.token = { };
-    files.oauth-secret = { };
-    prompts.token.description = "Gitea access token (write:repository, write:issue, read:user)";
-    prompts.oauth-secret.description = "Gitea OAuth client secret";
-    script = ''
-      cp $prompts/token $out/token
-      cp $prompts/oauth-secret $out/oauth-secret
-    '';
-  };
-
-  # OIDC client for Authelia: buildbot gets the plaintext secret,
-  # Authelia gets the pbkdf2 digest (see authelia.nix).
-  clan.core.vars.generators.buildbot-oidc = {
-    files.client-secret = { };
-    files.client-secret-hash.secret = false;
-    runtimeInputs = with pkgs; [
-      coreutils
-      openssl
-      authelia
-      gnused
-    ];
-    script = ''
-      openssl rand -hex 32 | tr -d '\n' > "$out/client-secret"
-      authelia crypto hash generate pbkdf2 --variant sha512 \
-        --password "$(cat "$out/client-secret")" |
-        sed 's/^Digest: //' > "$out/client-secret-hash"
-    '';
-  };
-
-  # Codecov token for harmonia coverage uploads (used in postBuildSteps)
-  clan.core.vars.generators.codecov-token = {
-    files.token = { };
-    prompts.token.description = "Codecov upload token for harmonia";
-    script = "cp $prompts/token $out/token";
-  };
-
-  # Harmonia effects secrets (JSON format for buildbot-effects)
-  clan.core.vars.generators.harmonia-effects-secrets = {
-    files.secrets.secret = true;
-    prompts.codecov-token.description = "Codecov upload token for harmonia effects";
-    script = ''
-      ${pkgs.jq}/bin/jq -n \
-        --arg token "$(cat $prompts/codecov-token)" \
-        '{ codecov: { data: { token: $token } } }' \
-        > $out/secrets
-    '';
-  };
-
-  # F-Droid publishing for Mic92/tincr: APK signing key and repo index key.
-  # Generated once. Losing the APK key means F-Droid clients must reinstall.
-  clan.core.vars.generators.tincr-fdroid = {
-    files.secrets.secret = true;
-    files.fingerprint.secret = false;
-    runtimeInputs = [
-      pkgs.jdk17_headless
-      pkgs.jq
-      pkgs.coreutils
-      pkgs.openssl
-    ];
-    script = ''
-      pw=$(openssl rand -hex 16)
-      for k in apk repo; do
-        keytool -genkeypair -keystore $k.p12 -storetype PKCS12 -alias $k \
-          -keyalg RSA -keysize 4096 -validity 10000 -dname CN=tincr \
-          -storepass "$pw" -keypass "$pw"
-      done
-      keytool -exportcert -keystore repo.p12 -alias repo -storepass "$pw" |
-        openssl dgst -sha256 -hex | cut -d" " -f2 | tr a-f A-F > $out/fingerprint
-      jq -n --arg a "$(base64 -w0 apk.p12)" --arg r "$(base64 -w0 repo.p12)" --arg p "$pw" \
-        '{ fdroid: { data: { apk_keystore: $a, repo_keystore: $r, password: $p } } }' > $out/secrets
-    '';
-  };
 
   # nixbot runs as a flakelet: its units are evaluated from the nixbot flake
   # on this machine at runtime, so nixbot deploys are decoupled from the NixOS
@@ -143,19 +69,15 @@ in
           "github-app-secret-key" = config.sops.secrets.buildbot-github-app-secret-key.path;
           "github-webhook-secret" = config.sops.secrets.buildbot-github-webhook-secret.path;
           "github-oauth-secret" = config.sops.secrets.buildbot-github-oauth-secret.path;
-          "gitea-token" = config.clan.core.vars.generators.buildbot-gitea.files.token.path;
-          "gitea-oauth-secret" = config.clan.core.vars.generators.buildbot-gitea.files.oauth-secret.path;
-          "oidc-client-secret" = config.clan.core.vars.generators.buildbot-oidc.files.client-secret.path;
-          "tangled-api-token" = config.clan.core.vars.generators.tangled-nixbot.files.api-token.path;
-          "tangled-webhook-secret" =
-            config.clan.core.vars.generators.tangled-nixbot.files.webhook-secret.path;
-          "codecov-token" = config.clan.core.vars.generators.codecov-token.files.token.path;
-          "effects-secret__github_colon_nix-community_slash_harmonia" =
-            config.clan.core.vars.generators.harmonia-effects-secrets.files.secrets.path;
-          "effects-secret__github_colon_Mic92_slash_dotfiles" =
-            config.clan.core.vars.generators.step-ca-renew-effect-secrets.files.secrets.path;
-          "effects-secret__github_colon_Mic92_slash_tincr" =
-            config.clan.core.vars.generators.tincr-fdroid.files.secrets.path;
+          "gitea-token" = "/run/bunker-creds.sock";
+          "gitea-oauth-secret" = "/run/bunker-creds.sock";
+          "oidc-client-secret" = "/run/bunker-creds.sock";
+          "tangled-api-token" = "/run/bunker-creds.sock";
+          "tangled-webhook-secret" = "/run/bunker-creds.sock";
+          "codecov-token" = "/run/bunker-creds.sock";
+          "effects-secret__github_colon_nix-community_slash_harmonia" = "/run/bunker-creds.sock";
+          "effects-secret__github_colon_Mic92_slash_dotfiles" = "/run/bunker-creds.sock";
+          "effects-secret__github_colon_Mic92_slash_tincr" = "/run/bunker-creds.sock";
         };
         # Raw nixbot-config.json; secret files are credential IDs from above.
         config = {

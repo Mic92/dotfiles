@@ -33,65 +33,13 @@ in
   # Vars generator for vaultwarden secrets
   services.lldap.ensureGroups = [ "vaultwarden" ];
   services.lldap.ensureUsers.vaultwarden = {
-    passwordFile = config.clan.core.vars.generators.vaultwarden.files.ldap-password.path;
+    passwordFile = "/run/credentials/lldap-ensure.service/ldap-password@vaultwarden_ldap";
     groups = [ "lldap_strict_readonly" ];
   };
   services.lldap.ensureUsers.bitwarden = {
     email = "bitwarden@thalheim.io";
-    passwordFile = config.clan.core.vars.generators.vaultwarden-smtp.files.password.path;
+    passwordFile = "/run/credentials/lldap-ensure.service/password@vaultwarden-smtp";
     groups = [ "mail" ];
-  };
-
-  # Separate from the vaultwarden generator so adding it did not rotate the
-  # admin token.
-  clan.core.vars.generators.vaultwarden-smtp = {
-    files.password = { };
-    files.env = { };
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.openssl
-    ];
-    script = ''
-      openssl rand -hex 24 > "$out/password"
-      printf 'SMTP_PASSWORD=%s' "$(cat "$out/password")" > "$out/env"
-    '';
-  };
-
-  clan.core.vars.generators.vaultwarden = {
-    files.admin-token-plaintext = {
-      secret = true;
-      owner = "vaultwarden_ldap";
-    };
-    files.admin-token-hash = {
-      secret = true;
-      owner = "vaultwarden_ldap";
-    };
-    files.ldap-password = {
-      secret = true;
-      owner = "vaultwarden_ldap";
-    };
-
-    runtimeInputs = with pkgs; [
-      coreutils
-      openssl
-      libargon2
-    ];
-
-    script = ''
-      # Generate admin token plaintext (64 random bytes, URL-safe base64)
-      openssl rand 64 | openssl base64 -A | tr '+/' '-_' | tr -d '=' > "$out/admin-token-plaintext"
-
-      # Generate random salt for argon2 (16 bytes = 128 bits)
-      SALT=$(openssl rand -base64 16 | tr -d '\n')
-
-      # Generate argon2id hash using bitwarden preset: m=64MiB (2^16), t=3, p=4
-      # Output format: ADMIN_TOKEN='$argon2id$...'
-      HASH=$(echo -n "$(cat "$out/admin-token-plaintext")" | argon2 "$SALT" -id -t 3 -m 16 -p 4 -l 32 -e)
-      echo "ADMIN_TOKEN='$HASH'" > "$out/admin-token-hash"
-
-      # Generate LDAP bind password (simple password)
-      openssl rand -base64 12 | tr -d '\n' > "$out/ldap-password"
-    '';
   };
 
   services.vaultwarden = {
@@ -111,10 +59,15 @@ in
   };
 
   systemd.services.vaultwarden.serviceConfig = {
-    EnvironmentFile = [
-      config.clan.core.vars.generators.vaultwarden-smtp.files.env.path
-      config.clan.core.vars.generators.vaultwarden.files.admin-token-hash.path
+    EnvironmentFile = [ config.services.bunker-creds.files.vaultwarden-env.path ];
+  };
+  # SMTP_PASSWORD and the hash of the admin token.
+  services.bunker-creds.files.vaultwarden-env = {
+    credentials = [
+      "env@vaultwarden-smtp"
+      "admin-token.env@vaultwarden_ldap"
     ];
+    restartUnits = [ "vaultwarden" ];
   };
 
   systemd.services.vaultwarden_ldap = {
@@ -122,8 +75,8 @@ in
 
     preStart = ''
       sed \
-        -e "s=@LDAP_PASSWORD@=$(<${config.clan.core.vars.generators.vaultwarden.files.ldap-password.path})=" \
-        -e "s=@ADMIN_TOKEN@=$(<${config.clan.core.vars.generators.vaultwarden.files.admin-token-plaintext.path})=" \
+        -e "s=@LDAP_PASSWORD@=$(<"$CREDENTIALS_DIRECTORY/ldap-password")=" \
+        -e "s=@ADMIN_TOKEN@=$(<"$CREDENTIALS_DIRECTORY/admin-token")=" \
         ${ldapConfigFile} \
         > /run/vaultwarden_ldap/config.toml
     '';

@@ -34,7 +34,9 @@ let
 in
 {
   shared = {
-    ssh-ca = kinds.sshKey { };
+    # Hosts can read the public key there to compare it with
+    # darwinModules/ssh-ca.pub.
+    ssh-ca = kinds.sshKey { publish.public-key = "public"; };
   }
   // lib.mapAttrs' (host: _: lib.nameValuePair (hostKey host) (kinds.sshKey { })) fleet.hosts;
 

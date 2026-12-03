@@ -1,7 +1,6 @@
 { config, ... }:
 {
   imports = [
-    ../../../../nixosModules/lldap/alertmanager-smtp.nix
     ./matrix-alertmanager.nix
     ./irc-alertmanager.nix
     ./rules.nix
@@ -84,12 +83,16 @@
       }
     ];
   };
-  # SMTP_PASSWORD comes from the shared alertmanager-smtp generator, the
+  # SMTP_PASSWORD is the password of the lldap account on eve, the
   # remaining tokens (pushover, telegram) from sops.
   systemd.services.alertmanager.serviceConfig.EnvironmentFile = [
-    config.clan.core.vars.generators.alertmanager-smtp.files.env.path
+    config.services.bunker-creds.files.alertmanager-env.path
     config.sops.secrets.alertmanager.path
   ];
+  services.bunker-creds.files.alertmanager-env = {
+    credentials = [ "env@alertmanager" ];
+    restartUnits = [ "alertmanager" ];
+  };
   services.prometheus.alertmanager = {
     enable = true;
     webExternalUrl = "https://alertmanager.thalheim.io";

@@ -4,11 +4,13 @@
 # database over ssh on a timer (see sync-replica.nix). This module provides
 # a dedicated, command-restricted ssh account that can only produce that
 # dump.
-{ pkgs, config, ... }:
+{
+  pkgs,
+  lib,
+  config,
+  ...
+}:
 let
-  # Shared generator: the private key is deployed on the replica (eva),
-  # the public key is referenced here for the forced command.
-  syncKey = config.clan.core.vars.generators.lldap-sync;
 
   dumpScript = pkgs.writeShellApplication {
     name = "lldap-dump";
@@ -19,7 +21,9 @@ let
   };
 in
 {
-  imports = [ ./sync-key.nix ];
+  # The private key is a credential of lldap-sync on the replica. Its
+  # public key is committed, because authorized_keys is built with the system.
+  services.bunker-creds.pinned."lldap-sync@public" = ./sync-key.pub;
 
   users.groups.lldap-sync = { };
   users.users.lldap-sync = {
@@ -27,7 +31,7 @@ in
     group = "lldap-sync";
     shell = "${pkgs.bash}/bin/bash";
     openssh.authorizedKeys.keys = [
-      ''restrict,command="${dumpScript}/bin/lldap-dump" ${syncKey.files.ssh-public-key.value}''
+      ''restrict,command="${dumpScript}/bin/lldap-dump" ${lib.trim (builtins.readFile ./sync-key.pub)}''
     ];
   };
 

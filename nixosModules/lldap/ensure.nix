@@ -81,7 +81,7 @@ in
           "${pkgs.python3.interpreter} ${./ensure.py}"
           "--port ${toString cfg.settings.http_port}"
           "--admin-user ${cfg.settings.ldap_user_dn}"
-          "--admin-password-file %d/admin-password"
+          "--admin-password-file %d/admin-password@lldap"
           "--spec ${spec}"
           "--state /var/lib/lldap-ensure/state.json"
           "--set-password-bin ${cfg.package}/bin/lldap_set_password"

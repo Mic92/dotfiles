@@ -1,19 +1,12 @@
 { config, pkgs, ... }:
+let
+  inherit (config.services.bunker-creds) files;
+in
 {
-  clan.core.vars.generators.storagebox-smb = {
-    files.credentials = { };
-    prompts.password.description = "Hetzner storage box u664466-sub1 SMB password";
-    script = ''
-      printf 'username=u664466-sub1\npassword=%s\n' "$(cat "$prompts/password")" > "$out/credentials"
-    '';
-  };
-
-  clan.core.vars.generators.storagebox-torrent = {
-    files.credentials = { };
-    prompts.password.description = "Hetzner storage box u664466-sub3 SMB password";
-    script = ''
-      printf 'username=u664466-sub3\npassword=%s\n' "$(cat "$prompts/password")" > "$out/credentials"
-    '';
+  # mount.cifs reads the user name and password from a file.
+  services.bunker-creds.files = {
+    storagebox-smb-credentials.credentials = [ "smb-credentials@storagebox" ];
+    storagebox-torrent-credentials.credentials = [ "torrent-credentials@storagebox" ];
   };
 
   services.borgbackup.jobs.storagebox.repo = "ssh://u664466-sub2@u664466.your-storagebox.de:23/./eve";
@@ -24,7 +17,9 @@
     device = "//u664466-sub1.your-storagebox.de/u664466-sub1";
     fsType = "cifs";
     options = [
-      "credentials=${config.clan.core.vars.generators.storagebox-smb.files.credentials.path}"
+      "credentials=${files.storagebox-smb-credentials.path}"
+      "x-systemd.requires=bunker-file-storagebox-smb-credentials.service"
+      "x-systemd.after=bunker-file-storagebox-smb-credentials.service"
       "seal"
       "vers=3.1.1"
       "uid=0"
@@ -46,7 +41,9 @@
     device = "//u664466-sub3.your-storagebox.de/u664466-sub3";
     fsType = "cifs";
     options = [
-      "credentials=${config.clan.core.vars.generators.storagebox-torrent.files.credentials.path}"
+      "credentials=${files.storagebox-torrent-credentials.path}"
+      "x-systemd.requires=bunker-file-storagebox-torrent-credentials.service"
+      "x-systemd.after=bunker-file-storagebox-torrent-credentials.service"
       "seal"
       "vers=3.1.1"
       # With seal the default 4M I/O size needs multi-megabyte contiguous

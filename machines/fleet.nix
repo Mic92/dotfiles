@@ -2,14 +2,38 @@
 # secrets manifest in ../bunker both read this.
 rec {
   hosts = {
-    bernie.tags = [ "backup" ];
-    blob64.tags = [ ];
-    dorits-laptop.tags = [ "backup" ];
-    eva.tags = [ "backup" ];
-    eve.tags = [ "backup" ];
-    jacquardmachine.tags = [ "backup" ];
-    matchbox.tags = [ "backup" ];
-    turingmachine.tags = [ "backup" ];
+    bernie.tags = [
+      "backup"
+      "logs"
+    ];
+    blob64.tags = [ "radicle" ];
+    dorits-laptop.tags = [
+      "backup"
+      "logs"
+    ];
+    eva.tags = [
+      "backup"
+      "logs"
+      "radicle"
+    ];
+    eve.tags = [
+      "backup"
+      "logs"
+    ];
+    jacquardmachine.tags = [
+      "backup"
+      "logs"
+      "workstation"
+    ];
+    matchbox.tags = [
+      "backup"
+      "logs"
+    ];
+    turingmachine.tags = [
+      "backup"
+      "logs"
+      "workstation"
+    ];
   };
 
   withTag =
