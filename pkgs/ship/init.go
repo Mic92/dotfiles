@@ -22,6 +22,7 @@ type initOptions struct {
 	recipients []string
 	json       bool
 	verify     bool
+	empty      bool
 }
 
 // initResult is what `init` prints on stdout. The recovery key is only
@@ -119,6 +120,12 @@ func initShip(r *Repo, opts initOptions) error {
 
 	if local == "" {
 		done("The bunker " + styleDim.Render(result.BunkerID[:12]) + " runs on its host")
+
+		return nil
+	}
+
+	if opts.empty {
+		done("The bunker is empty. `ship secrets apply` generates what you do not store first.")
 
 		return nil
 	}

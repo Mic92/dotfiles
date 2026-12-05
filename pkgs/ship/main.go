@@ -69,6 +69,8 @@ The recovery key is printed once on stdout and stored nowhere.`,
 	cmd.Flags().BoolVar(&opts.json, "json", false, "print the ids and the recovery key as JSON")
 	cmd.Flags().BoolVar(&opts.verify, "verify-recovery", false,
 		"read a recovery key and check that it is the one of this repository")
+	cmd.Flags().BoolVar(&opts.empty, "empty", false,
+		"generate no secrets, so that existing ones can be stored first")
 
 	return cmd
 }
