@@ -1,0 +1,221 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// stage fetches the install files of a host into dir, which is laid out
+// like the root of the host.
+func stage(r *Repo, host, dir string) error {
+	var files map[string]InstallFile
+
+	err := step("Reading what "+host+" keeps on disk", func() error {
+		var err error
+		files, err = r.InstallFiles(host)
+
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	paths := make([]string, 0, len(files))
+	for path := range files {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
+	for _, path := range paths {
+		file := files[path]
+		err := step("Fetching "+styleDim.Render(file.Group+"/"+file.Name)+" for "+path, func() error {
+			value, err := r.Secret(file.Group, file.Name)
+			if err != nil {
+				return fmt.Errorf("%s/%s could not be read, `ship secrets status %s` shows what is missing\n%w", file.Group, file.Name, host, err)
+			}
+
+			return place(dir, path, file, value)
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func place(dir, path string, file InstallFile, value []byte) error {
+	dest := filepath.Join(dir, path)
+	if file.Unpack {
+		return unpack(dest, value)
+	}
+	mode, err := strconv.ParseUint(file.Mode, 8, 32)
+	if err != nil {
+		return fmt.Errorf("mode %q of %s: %w", file.Mode, path, err)
+	}
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return err
+	}
+	// The file may exist with a mode that does not allow writing.
+	if err := os.Remove(dest); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+
+	return os.WriteFile(dest, value, fs.FileMode(mode))
+}
+
+// unpack extracts a tar archive below dest. tar refuses entries that
+// would leave it.
+func unpack(dest string, archive []byte) error {
+	if err := os.MkdirAll(dest, 0o700); err != nil {
+		return err
+	}
+
+	cmd := command("tar", "-xf", "-", "-C", dest, "--no-same-owner")
+	cmd.Stdin = bytes.NewReader(archive)
+
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("%w\n%s", err, strings.TrimSpace(string(out)))
+	}
+
+	return nil
+}
+
+// archive packs what is below dir for the root of a host, owned by root.
+func archive(dir string) ([]byte, error) {
+	return command("tar", "-cf", "-", "-C", dir, "--owner=0", "--group=0", ".").Output()
+}
+
+// The identity of bunker-creds is encrypted when its key service runs, so
+// both are started again when the host already runs them.
+const afterPush = `
+umask 077
+# /etc and /var keep their modes.
+tar -xpf - -C / --no-same-owner --no-overwrite-dir
+if systemctl cat bunker-creds-keygen.service > /dev/null 2>&1; then
+  systemctl restart bunker-creds-keygen.service
+  systemctl try-restart bunker-creds.service
+fi
+`
+
+func push(r *Repo, name, target string) error {
+	host, err := r.Host(name)
+	if err != nil {
+		return err
+	}
+	if target == "" {
+		target = host.Deploy.Target
+	}
+
+	return withStaged(r, name, func(dir string) error {
+		return step("Copying to "+target, func() error {
+			files, err := archive(dir)
+			if err != nil {
+				return err
+			}
+			// The same variable that nix and nixos-rebuild read.
+			args := append(strings.Fields(os.Getenv("NIX_SSHOPTS")), target, afterPush)
+			cmd := command("ssh", args...)
+			cmd.Stdin = bytes.NewReader(files)
+			if out, err := cmd.CombinedOutput(); err != nil {
+				return fmt.Errorf("%w\n%s", err, strings.TrimSpace(string(out)))
+			}
+
+			return nil
+		})
+	})
+}
+
+func install(r *Repo, host, target string, extra []string) error {
+	known, err := r.Host(host)
+	if err != nil {
+		return err
+	}
+	if known.Darwin {
+		return fmt.Errorf("%s runs macOS, which nixos-anywhere cannot install", host)
+	}
+	if target == "" {
+		target = known.Deploy.Target
+	}
+
+	local, err := r.localBunker()
+	if err != nil {
+		return err
+	}
+	bunkerHost, err := r.BunkerHost()
+	if err != nil {
+		return err
+	}
+	if local != "" && host != bunkerHost {
+		fmt.Fprintln(out, styleFail.Render("! ")+"The bunker still lives on this machine. "+host+
+			" cannot reach it until "+bunkerHost+" is installed.")
+	}
+
+	return withStaged(r, host, func(dir string) error {
+		if local != "" && host == bunkerHost {
+			// A bunker that is served would be copied half written.
+			unlock, err := lockBunker(local)
+			if err != nil {
+				return err
+			}
+			defer unlock()
+
+			err = step("Adding the bunker itself", func() error { return placeBunker(local, dir) })
+			if err != nil {
+				return err
+			}
+		}
+		headline("Installing " + host + " on " + target)
+		args := append([]string{"--extra-files", dir, "--flake", ".#" + host, target}, extra...)
+		// nixos-anywhere asks questions, such as the passphrase of a disk.
+		cmd := command("nixos-anywhere", args...)
+		cmd.Dir = r.dir
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		if err := cmd.Run(); err != nil {
+			return fmt.Errorf("nixos-anywhere: %w", err)
+		}
+		done(host + " is installed")
+		if local != "" && host == bunkerHost {
+			// The copy on this machine would fall behind from now on.
+			moved := local + ".moved"
+			if err := os.Rename(local, moved); err != nil {
+				return err
+			}
+			done("The bunker lives on " + host + " now. Delete " + moved + " once it runs there.")
+		}
+
+		return nil
+	})
+}
+
+// withStaged fetches the install files into a directory in memory that is
+// removed afterwards. A bunker on this machine is stopped before use runs,
+// so that its files can be copied.
+func withStaged(r *Repo, host string, use func(dir string) error) error {
+	tmp, err := os.MkdirTemp(os.Getenv("XDG_RUNTIME_DIR"), "ship-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmp)
+	dir := filepath.Join(tmp, "root")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		return err
+	}
+	err = r.withBunker(func() error {
+		if err := requireGenerated(r, host); err != nil {
+			return err
+		}
+
+		return stage(r, host, dir)
+	})
+	if err != nil {
+		return err
+	}
+
+	return use(dir)
+}

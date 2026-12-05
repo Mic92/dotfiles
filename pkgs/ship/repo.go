@@ -1,0 +1,179 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"sort"
+)
+
+// Repo is the checkout of the flake that describes the hosts.
+type Repo struct {
+	dir string
+	// run executes a command and returns its stdout. Tests replace it.
+	run func(name string, args ...string) ([]byte, error)
+}
+
+type Host struct {
+	Name string `json:"-"`
+	// Darwin hosts run nix-darwin instead of NixOS.
+	Darwin bool     `json:"-"`
+	Tags   []string `json:"tags"`
+	Deploy Deploy   `json:"deploy"`
+}
+
+type Deploy struct {
+	// Target is the ssh destination of the host.
+	Target string `json:"target"`
+	// BuildOn is the ssh destination of the machine that builds the
+	// system. Empty means this machine.
+	BuildOn string `json:"buildOn"`
+	// Explicit hosts are only updated when they are named.
+	Explicit bool `json:"explicit"`
+}
+
+// InstallFile is a secret that has to be on the disk of a host.
+type InstallFile struct {
+	Group string `json:"group"`
+	Name  string `json:"name"`
+	Mode  string `json:"mode"`
+	// Unpack says that the secret is a tar archive, and the path is the
+	// directory to unpack it in.
+	Unpack bool `json:"unpack"`
+}
+
+// command is a program that runs until it ends or the user interrupts.
+func command(name string, args ...string) *exec.Cmd {
+	return exec.CommandContext(context.Background(), name, args...)
+}
+
+func openRepo(dir string) (*Repo, error) {
+	if dir == "" {
+		wd, err := os.Getwd()
+		if err != nil {
+			return nil, err
+		}
+		for dir = wd; ; dir = filepath.Dir(dir) {
+			if _, err := os.Stat(filepath.Join(dir, "machines", "fleet.nix")); err == nil {
+				break
+			}
+			if dir == filepath.Dir(dir) {
+				return nil, fmt.Errorf("no machines/fleet.nix found above %s", wd)
+			}
+		}
+	}
+
+	return &Repo{dir: dir, run: func(name string, args ...string) ([]byte, error) {
+		cmd := command(name, args...)
+		cmd.Dir = dir
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		out, err := cmd.Output()
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w\n%s", name, err, bytes.TrimSpace(stderr.Bytes()))
+		}
+
+		return out, nil
+	}}, nil
+}
+
+func (r *Repo) Hosts() ([]Host, error) {
+	out, err := r.run("nix", "eval", "--json", "--file", "machines/fleet.nix",
+		"--apply", "fleet: { inherit (fleet) hosts; darwinHosts = fleet.darwinHosts or { }; }")
+	if err != nil {
+		return nil, err
+	}
+	var fleet struct {
+		Hosts       map[string]Host `json:"hosts"`
+		DarwinHosts map[string]Host `json:"darwinHosts"`
+	}
+	if err := json.Unmarshal(out, &fleet); err != nil {
+		return nil, fmt.Errorf("machines/fleet.nix: %w", err)
+	}
+	hosts := make([]Host, 0, len(fleet.Hosts)+len(fleet.DarwinHosts))
+	for name, host := range fleet.Hosts {
+		host.Name = name
+		hosts = append(hosts, host)
+	}
+	for name, host := range fleet.DarwinHosts {
+		host.Name, host.Darwin = name, true
+		hosts = append(hosts, host)
+	}
+	sort.Slice(hosts, func(i, j int) bool { return hosts[i].Name < hosts[j].Name })
+
+	return hosts, nil
+}
+
+func (r *Repo) Host(name string) (Host, error) {
+	hosts, err := r.Hosts()
+	if err != nil {
+		return Host{}, err
+	}
+	for _, host := range hosts {
+		if host.Name == name {
+			return host, nil
+		}
+	}
+
+	return Host{}, fmt.Errorf("no host %q in machines/fleet.nix", name)
+}
+
+// Select returns the named hosts, or the hosts with the tag, or every
+// host that is not explicit.
+func Select(hosts []Host, names []string, tag string) ([]Host, error) {
+	if len(names) > 0 && tag != "" {
+		return nil, errors.New("give either hosts or --tag")
+	}
+	var selected []Host
+	for _, name := range names {
+		i := slices.IndexFunc(hosts, func(h Host) bool { return h.Name == name })
+		if i < 0 {
+			return nil, fmt.Errorf("no host %q in machines/fleet.nix", name)
+		}
+		selected = append(selected, hosts[i])
+	}
+	if len(names) == 0 {
+		for _, host := range hosts {
+			if tag != "" && slices.Contains(host.Tags, tag) || tag == "" && !host.Deploy.Explicit {
+				selected = append(selected, host)
+			}
+		}
+	}
+	if len(selected) == 0 {
+		return nil, errors.New("no host selected")
+	}
+
+	return selected, nil
+}
+
+// BunkerHost is the host that runs the secret bunker.
+func (r *Repo) BunkerHost() (string, error) {
+	out, err := r.run("nix", "eval", "--raw", "--file", "machines/fleet.nix", "bunker")
+
+	return string(out), err
+}
+
+func (r *Repo) InstallFiles(host string) (map[string]InstallFile, error) {
+	out, err := r.run("nix", "eval", "--json",
+		".#nixosConfigurations."+host+".config.ship.installFiles")
+	if err != nil {
+		return nil, err
+	}
+	var files map[string]InstallFile
+	if err := json.Unmarshal(out, &files); err != nil {
+		return nil, fmt.Errorf("ship.installFiles of %s: %w", host, err)
+	}
+
+	return files, nil
+}
+
+// Secret reads a secret with the client of the flake, which knows the bunker.
+func (r *Repo) Secret(group, name string) ([]byte, error) {
+	return r.run("nix", "run", ".#bunker", "--", "get", "--quiet", "--group", group, "--name", name)
+}

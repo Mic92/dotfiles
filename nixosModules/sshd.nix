@@ -20,6 +20,18 @@ in
     settings.HostCertificate = certificate.path;
   };
 
+  ship.installFiles = {
+    "/etc/ssh/ssh_host_ed25519_key" = {
+      group = "shared";
+      name = "ssh-host-key-${config.networking.hostName}";
+    };
+    "/etc/ssh/ssh_host_ed25519_key.pub" = {
+      group = "shared";
+      name = "ssh-host-key-${config.networking.hostName}.public-key";
+      mode = "0444";
+    };
+  };
+
   services.bunker-creds.files.ssh-host-cert.mode = "0444";
 
   # sshd starts without the certificate and only logs that it is
@@ -41,5 +53,5 @@ in
     extraHostNames = map (domain: "*.${domain}") fleet.sshd.domains;
     publicKeyFile = ../darwinModules/ssh-ca.pub;
   };
-  services.bunker-creds.pinned."ssh-ca@public" = ../darwinModules/ssh-ca.pub;
+  ship.publicFiles."ssh-ca@public" = ../darwinModules/ssh-ca.pub;
 }

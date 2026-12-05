@@ -5,5 +5,7 @@ let
   hash = ./. + "/${config.networking.hostName}.hash";
 in
 {
-  boot.initrd.systemd.emergencyAccess = lib.fileContents hash;
+  # `ship secrets apply --write-public` writes the file for a new host,
+  # see ship.publicFiles in ../root-password.nix.
+  boot.initrd.systemd.emergencyAccess = lib.mkIf (builtins.pathExists hash) (lib.fileContents hash);
 }

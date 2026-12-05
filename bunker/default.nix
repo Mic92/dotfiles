@@ -31,8 +31,14 @@
 
   _module.args.fleet = import ../machines/fleet.nix;
 
-  # Placeholder until the bunker runs on eve, see machines/eve/modules/bunker.nix.
-  bunker.id = lib.mkDefault "0000000000000000000000000000000000000000000000000000000000000000";
+  # `ship init` makes the bunker and writes its id. Until then the
+  # configuration still evaluates.
+  bunker.id = lib.mkDefault (
+    if builtins.pathExists ./id then
+      lib.trim (builtins.readFile ./id)
+    else
+      "0000000000000000000000000000000000000000000000000000000000000000"
+  );
   # eve. Without an address, hosts find the bunker by its id through the
   # public iroh relays.
   bunker.addr = lib.mkDefault [ "135.181.61.171:4433" ];
@@ -43,9 +49,11 @@
       idFile = ./ids/joerg;
     };
   }
-  # A host creates its key on first start. Its id is then copied from
-  # /var/lib/bunker-creds/endpoint-id into ./ids.
-  // lib.mapAttrs (host: _: { idFile = ./ids + "/${host}"; }) fleet.hosts;
+  // lib.mapAttrs (_: _: { }) fleet.hosts;
+
+  # The keys of the hosts are made here and kept in the group `hostkeys`.
+  # `ship install` and `ship secrets push` put them on the hosts.
+  hosts = lib.mapAttrs (_: _: { provisionKey = true; }) fleet.hosts;
 
   # Public values that every host may read. Some are also committed in
   # this repository, see services.bunker-creds.pinned.

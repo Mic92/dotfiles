@@ -23,7 +23,7 @@ in
 {
   # The private key is a credential of lldap-sync on the replica. Its
   # public key is committed, because authorized_keys is built with the system.
-  services.bunker-creds.pinned."lldap-sync@public" = ./sync-key.pub;
+  ship.publicFiles."lldap-sync@public" = ./sync-key.pub;
 
   users.groups.lldap-sync = { };
   users.users.lldap-sync = {

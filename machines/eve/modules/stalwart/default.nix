@@ -454,7 +454,7 @@ in
     });
 
   # The DKIM records in the zones are built from these files, see knot.
-  services.bunker-creds.pinned = lib.listToAttrs (
+  ship.publicFiles = lib.listToAttrs (
     lib.concatMap (
       d:
       map (algo: lib.nameValuePair "dkim-${d}.${algo}.txt@stalwart" (./dkim + "/${d}.${algo}.txt")) [

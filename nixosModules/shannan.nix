@@ -7,6 +7,11 @@
     path = "/var/lib/bunker-files/shannan-password-hash";
   };
 
+  ship.installFiles.${config.services.bunker-creds.files.shannan-password-hash.path} = {
+    group = "user-shannan";
+    name = "password-hash";
+  };
+
   users.users.shannan = {
     isNormalUser = true;
     home = "/home/shannan";

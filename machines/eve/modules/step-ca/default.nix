@@ -50,7 +50,7 @@ in
     '';
   };
 
-  services.bunker-creds.pinned."step-ca-root@public" = ./ca.crt;
+  ship.publicFiles."step-ca-root@public" = ./ca.crt;
 
   services.step-ca = {
     enable = true;

@@ -1,8 +1,7 @@
 # The secret bunker for the machines of this repo.
 #
-# The endpoint key is generated on first start. The service logs its id
-# as "bunker endpoint id", and that id goes into bunker/default.nix as
-# `bunker.id`.
+# `ship init` makes the bunker on the machine of the admin, and
+# `ship install eve` brings it here, see pkgs/ship.
 { lib, self, ... }:
 let
   admin = ../../../bunker/ids/joerg;

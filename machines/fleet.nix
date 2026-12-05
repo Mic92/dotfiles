@@ -1,47 +1,110 @@
 # The machines and what they take part in. The NixOS modules and the
 # secrets manifest in ../bunker both read this.
 rec {
+  # The host that runs the secret bunker. `ship install` moves the bunker
+  # there from the machine that made it.
+  bunker = "eve";
+
+  # `deploy` is read by the ship command, see pkgs/ship: `target` is the
+  # ssh destination of the host, `buildOn` the machine that builds its
+  # system instead of the one that runs the command, and `explicit` keeps
+  # a host out of a deploy that names no hosts.
   hosts = {
-    bernie.tags = [
-      "backup"
-      "logs"
-      "ip-update"
-      "remote-builder"
-    ];
-    blob64.tags = [
-      "radicle"
-      "ip-update"
-    ];
-    dorits-laptop.tags = [
-      "backup"
-      "logs"
-    ];
-    eva.tags = [
-      "backup"
-      "logs"
-      "radicle"
-    ];
-    eve.tags = [
-      "backup"
-      "logs"
-    ];
-    jacquardmachine.tags = [
-      "backup"
-      "logs"
-      "workstation"
-      "remote-builder"
-    ];
-    matchbox.tags = [
-      "backup"
-      "logs"
-    ];
-    turingmachine.tags = [
-      "backup"
-      "logs"
-      "workstation"
-      "ip-update"
-      "remote-builder"
-    ];
+    bernie = {
+      tags = [
+        "backup"
+        "logs"
+        "ip-update"
+        "remote-builder"
+      ];
+      deploy = {
+        target = "root@bernie.x";
+        explicit = true;
+      };
+    };
+    blob64 = {
+      tags = [
+        "radicle"
+        "ip-update"
+      ];
+      deploy = {
+        target = "root@blob64.x";
+        buildOn = "root@eve.i";
+      };
+    };
+    dorits-laptop = {
+      tags = [
+        "backup"
+        "logs"
+      ];
+      deploy = {
+        target = "root@dorits-laptop.x";
+        explicit = true;
+      };
+    };
+    eva = {
+      tags = [
+        "backup"
+        "logs"
+        "radicle"
+      ];
+      deploy = {
+        target = "root@eva.i";
+        buildOn = "root@eve.i";
+      };
+    };
+    eve = {
+      tags = [
+        "backup"
+        "logs"
+      ];
+      deploy = {
+        target = "root@eve.i";
+        buildOn = "root@eve.i";
+      };
+    };
+    jacquardmachine = {
+      tags = [
+        "backup"
+        "logs"
+        "workstation"
+        "remote-builder"
+      ];
+      deploy = {
+        target = "root@jacquardmachine.x";
+      };
+    };
+    matchbox = {
+      tags = [
+        "backup"
+        "logs"
+      ];
+      deploy = {
+        target = "root@matchbox.x";
+        explicit = true;
+      };
+    };
+    turingmachine = {
+      tags = [
+        "backup"
+        "logs"
+        "workstation"
+        "ip-update"
+        "remote-builder"
+      ];
+      deploy = {
+        target = "root@turingmachine.x";
+      };
+    };
+  };
+
+  # Macs that run nix-darwin. `ship update` switches them, the rest of
+  # this file does not apply to them.
+  darwinHosts = {
+    evo.deploy = {
+      target = "root@evo.r";
+      explicit = true;
+    };
   };
 
   withTag =
