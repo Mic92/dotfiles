@@ -126,8 +126,12 @@ in
       systemd.tmpfiles.rules = map (client: "d ${directory}/${client} 0700 borg borg -") clients;
 
       # The keys of the clients come from the bunker, so the list of
-      # authorized keys is written at runtime.
-      services.openssh.authorizedKeysFiles = [ "/run/bunker-files/authorized_keys/%u" ];
+      # authorized keys is written at runtime. srvos forces the global
+      # list of files, hence the Match block.
+      services.openssh.extraConfig = ''
+        Match User borg
+          AuthorizedKeysFile /run/bunker-files/authorized_keys/%u
+      '';
       services.bunker-creds.files.borgbackup-authorized-keys = {
         path = "/run/bunker-files/authorized_keys/borg";
         mode = "0444";
