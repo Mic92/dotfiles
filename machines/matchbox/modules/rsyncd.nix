@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, ... }:
 {
   services.rsyncd = {
     enable = true;
@@ -12,9 +12,14 @@
         comment = "Public rsync share.";
         path = "/mnt/hdd/public";
         "auth users" = "backup";
-        "secrets file" = config.clan.core.vars.generators.rsyncd.files.secret-file.path;
+        "secrets file" = config.services.bunker-creds.files.rsyncd-secrets.path;
       };
     };
+  };
+  services.bunker-creds.files.rsyncd-secrets = {
+    credentials = [ "secrets-file@rsyncd" ];
+    owner = "rsyncd";
+    restartUnits = [ "rsync" ];
   };
   networking.firewall.allowedTCPPorts = [ 873 ];
 
@@ -29,12 +34,4 @@
     AmbientCapabilities = "cap_net_bind_service";
   };
 
-  clan.core.vars.generators.rsyncd = {
-    files.secret-file.owner = "rsyncd";
-    runtimeInputs = with pkgs; [ openssl ];
-    script = ''
-      echo "backup:$(openssl rand -base64 32)" > "$out"/secret-file
-    '';
-    share = true;
-  };
 }

@@ -1,6 +1,5 @@
 # Phantun clients for WireGuard tunnels
 # Connects to eve/eva's phantun servers and exposes local UDP endpoints
-{ lib, ... }:
 {
   imports = [ ../../../nixosModules/phantun ];
 
@@ -26,21 +25,9 @@
     tunPeerAddress = "192.168.202.2";
   };
 
-  # Override wireguard endpoints to use phantun tunnels
-  networking.wireguard.interfaces.wireguard.peers = lib.mkForce [
-    {
-      # eva - via phantun tunnel
-      publicKey = "n3jAKetBA7w0usNDIuN2+KvldFRZwrz7rJCS/AcKXFQ=";
-      allowedIPs = [ "fd28:387a:2:b100::/56" ];
-      endpoint = "127.0.0.1:51822"; # Via phantun
-      persistentKeepalive = 25;
-    }
-    {
-      # eve - via phantun tunnel
-      publicKey = "/Deus55uMwnvhHVNYUWpkufilTfeAoj/KBeGWaha1w4=";
-      allowedIPs = [ "fd28:387a:85:2600::/56" ];
-      endpoint = "127.0.0.1:51821"; # Via phantun
-      persistentKeepalive = 25;
-    }
-  ];
+  # Reach the controllers through the phantun tunnels.
+  networking.wireguardMesh.endpoints = {
+    eva = "127.0.0.1:51822";
+    eve = "127.0.0.1:51821";
+  };
 }

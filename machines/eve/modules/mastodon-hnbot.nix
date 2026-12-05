@@ -1,6 +1,5 @@
 {
   pkgs,
-  config,
   self,
   ...
 }:
@@ -12,7 +11,7 @@
         --points 50 \
         https://toot.matereal.eu \
         joerg.hackernews50@thalheim.io \
-        "$(cat ${config.sops.secrets.hnbot-password.path})"
+        "$(cat "$CREDENTIALS_DIRECTORY/password")"
     '';
     serviceConfig = {
       Type = "oneshot";
@@ -43,6 +42,4 @@
     group = "mastodon-hnbot";
   };
   users.groups.mastodon-hnbot = { };
-
-  sops.secrets.hnbot-password.owner = "mastodon-hnbot";
 }

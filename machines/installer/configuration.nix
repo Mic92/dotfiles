@@ -8,6 +8,7 @@
   imports = [
     ./disko.nix
     clan-core.nixosModules.installer
+    ../../nixosModules/emergency-access
   ];
 
   clan.core.deployment.requireExplicitUpdate = true;

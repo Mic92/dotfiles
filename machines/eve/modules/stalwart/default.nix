@@ -14,18 +14,19 @@ let
     "thaigersprint.org"
   ];
 
-  dkimDomains = [
-    "thalheim.io"
-    "devkid.net"
-    "lekwati.com"
-  ];
+  dkimDomains = import ./dkim-domains.nix;
   dkimSelector = "202609";
-  dkimKey =
-    domain: algo: config.clan.core.vars.generators.stalwart-dkim.files."${domain}.${algo}.key".path;
+  # The secrets are declared in machines/eve/secrets.nix.
+  secretNames = [
+    "ldap_password"
+    "admin"
+  ]
+  ++ lib.concatMap (d: [
+    "dkim-${d}.rsa"
+    "dkim-${d}.ed25519"
+  ]) dkimDomains;
 
   ldapFilter = "(memberOf=cn=mail,ou=groups,dc=eve)";
-  ldapPasswordFile = config.clan.core.vars.generators.stalwart.files.ldap-password.path;
-  adminPasswordFile = config.clan.core.vars.generators.stalwart.files.admin-password.path;
 
   cfg = config.services.stalwart;
   credential = name: variant "File" { filePath = "/run/credentials/stalwart.service/${name}"; };
@@ -43,7 +44,7 @@ in
 {
   services.stalwart = {
     enable = true;
-    package = pkgs.stalwart_1_0;
+    package = pkgs.stalwart_1;
     stateVersion = "26.05";
     url = "https://jmap.thalheim.io";
     # Also accepted as `user%admin` master login for any account.
@@ -51,16 +52,7 @@ in
       enable = true;
       username = "admin";
     };
-    credentials = {
-      ldap_password = ldapPasswordFile;
-      admin = adminPasswordFile;
-    }
-    // lib.listToAttrs (
-      lib.concatMap (d: [
-        (lib.nameValuePair "dkim-${d}.rsa" (dkimKey d "rsa"))
-        (lib.nameValuePair "dkim-${d}.ed25519" (dkimKey d "ed25519"))
-      ]) dkimDomains
-    );
+    credentials = lib.genAttrs secretNames (_: "/run/bunker-creds.sock");
 
     provision = {
       enable = true;
@@ -362,7 +354,7 @@ in
     serviceConfig.SupplementaryGroups = [ "nginx" ];
   };
 
-  # The alias map is private, so it is provisioned from the clan var at
+  # The alias map is private, so it is provisioned from a credential at
   # runtime instead of going through the world-readable provision plan.
   systemd.services.stalwart-aliases = {
     wantedBy = [ "multi-user.target" ];
@@ -385,8 +377,9 @@ in
       DynamicUser = true;
       CacheDirectory = "stalwart-aliases";
       LoadCredential = [
-        "admin:${adminPasswordFile}"
-        "aliases:${config.clan.core.vars.generators.postfix-aliases.files.virtual-aliases.path}"
+        "admin:/run/bunker-creds.sock"
+        # The alias map, one "alias destination" per line, stored by hand.
+        "aliases:/run/bunker-creds.sock"
       ];
     };
     script = ''
@@ -460,54 +453,20 @@ in
       };
     });
 
-  clan.core.vars.generators.postfix-aliases = {
-    files.virtual-aliases = { };
-    prompts.aliases = {
-      description = "virtual alias map (one 'alias destination' per line)";
-      type = "multiline";
-    };
-    script = ''
-      cp "$prompts"/aliases "$out"/virtual-aliases
-    '';
-  };
-
-  # DNS: <selector>r._domainkey / <selector>e._domainkey TXT from the .txt files
-  clan.core.vars.generators.stalwart-dkim = {
-    files = lib.listToAttrs (
-      lib.concatMap (d: [
-        (lib.nameValuePair "${d}.rsa.key" { })
-        (lib.nameValuePair "${d}.ed25519.key" { })
-        (lib.nameValuePair "${d}.rsa.txt" { secret = false; })
-        (lib.nameValuePair "${d}.ed25519.txt" { secret = false; })
-      ]) dkimDomains
-    );
-    runtimeInputs = [
-      pkgs.openssl
-      pkgs.coreutils
-    ];
-    script = ''
-      for d in ${toString dkimDomains}; do
-        openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$out/$d.rsa.key"
-        openssl genpkey -algorithm ed25519 -out "$out/$d.ed25519.key"
-        printf 'v=DKIM1; k=rsa; p=%s' "$(openssl pkey -in "$out/$d.rsa.key" -pubout -outform DER | base64 -w0)" > "$out/$d.rsa.txt"
-        printf 'v=DKIM1; k=ed25519; p=%s' "$(openssl pkey -in "$out/$d.ed25519.key" -pubout -outform DER | tail -c 32 | base64 -w0)" > "$out/$d.ed25519.txt"
-      done
-    '';
-  };
-
-  clan.core.vars.generators.stalwart = {
-    files.ldap-password = { };
-    files.admin-password = { };
-    runtimeInputs = [ pkgs.openssl ];
-    script = ''
-      openssl rand -base64 32 | tr -d '\n' > "$out/ldap-password"
-      openssl rand -base64 24 | tr -d '\n' > "$out/admin-password"
-    '';
-  };
+  # The DKIM records in the zones are built from these files, see knot.
+  ship.publicFiles = lib.listToAttrs (
+    lib.concatMap (
+      d:
+      map (algo: lib.nameValuePair "dkim-${d}.${algo}.txt@stalwart" (./dkim + "/${d}.${algo}.txt")) [
+        "rsa"
+        "ed25519"
+      ]
+    ) dkimDomains
+  );
 
   services.lldap.ensureGroups = [ "mail" ];
   services.lldap.ensureUsers.stalwart = {
-    passwordFile = ldapPasswordFile;
+    passwordFile = "/run/credentials/lldap-ensure.service/ldap_password@stalwart";
     groups = [ "lldap_strict_readonly" ];
   };
 }

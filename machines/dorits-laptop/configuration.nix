@@ -31,8 +31,14 @@
   boot.plymouth.enable = true;
   services.fwupd.enable = true;
 
-  sops.secrets.dorit-password.neededForUsers = true;
-  users.users.dorit.hashedPasswordFile = config.sops.secrets.dorit-password.path;
+  # The hash is stored by hand in the secret bunker. It is kept on disk,
+  # because users are created at boot before the bunker can be asked.
+  services.bunker-creds.files.dorit-password-hash.path = "/var/lib/bunker-files/dorit-password-hash";
+  ship.installFiles."/var/lib/bunker-files/dorit-password-hash" = {
+    group = "host-dorits-laptop";
+    name = "bunker-file-dorit-password-hash.service/value";
+  };
+  users.users.dorit.hashedPasswordFile = config.services.bunker-creds.files.dorit-password-hash.path;
 
   clan.core.deployment.requireExplicitUpdate = true;
 

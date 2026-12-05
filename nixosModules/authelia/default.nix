@@ -3,68 +3,19 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 {
-  # Vars generator for authelia secrets
-  clan.core.vars.generators.authelia = {
-    files.jwt-secret = {
-      secret = true;
-      owner = "authelia-main";
-    };
-    files.storage-encryption-key = {
-      secret = true;
-      owner = "authelia-main";
-    };
-    files.session-secret = {
-      secret = true;
-      owner = "authelia-main";
-    };
-    runtimeInputs = with pkgs; [
-      coreutils
-      openssl
-    ];
-
-    script = ''
-      gensecret() {
-        openssl rand 64 | openssl base64 -A | tr '+/' '-_' | tr -d '='
-      }
-      gensecret > "$out/jwt-secret"
-      gensecret > "$out/storage-encryption-key"
-      gensecret > "$out/session-secret"
-    '';
-  };
-
-  # Shared: eva's lldap is a replica of eve's, so both authelia
-  # instances must bind with the same credentials.
-  clan.core.vars.generators.lldap-authelia = {
-    share = true;
-    files.bind-password = {
-      secret = true;
-      owner = "authelia-main";
-    };
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.openssl
-    ];
-    script = ''
-      openssl rand -base64 24 | tr -d '\n' > "$out/bind-password"
-    '';
-  };
-
   services.authelia.instances.main = {
+    # The module passes these on as credentials of the unit, which the
+    # secret bunker fills.
     secrets = {
-      jwtSecretFile = config.clan.core.vars.generators.authelia.files.jwt-secret.path;
-      storageEncryptionKeyFile =
-        config.clan.core.vars.generators.authelia.files.storage-encryption-key.path;
-      sessionSecretFile = config.clan.core.vars.generators.authelia.files.session-secret.path;
+      jwtSecretFile = "/run/bunker-creds.sock";
+      storageEncryptionKeyFile = "/run/bunker-creds.sock";
+      sessionSecretFile = "/run/bunker-creds.sock";
     };
 
-    environmentVariables = {
-      AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD_FILE =
-        config.clan.core.vars.generators.lldap-authelia.files.bind-password.path;
-    };
+    environmentVariables.AUTHELIA_AUTHENTICATION_BACKEND_LDAP_PASSWORD_FILE = "%d/ldap-bind-password";
 
     settings = {
       default_2fa_method = lib.mkDefault "totp";

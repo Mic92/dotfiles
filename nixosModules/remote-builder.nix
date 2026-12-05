@@ -34,26 +34,29 @@
     }
   ];
 
+  # The key is stored by hand in the secret bunker, see bunker/workstation.nix.
+  services.bunker-creds.files.ssh-remote-builder.credentials = [ "ssh-key@remote-builder" ];
+
   programs.ssh.extraConfig = ''
     Host irene
       User nix
       ProxyJump login-tum
       HostName irene.dos.cit.tum.de
-      IdentityFile ${config.sops.secrets.ssh-remote-builder.path}
+      IdentityFile ${config.services.bunker-creds.files.ssh-remote-builder.path}
     Host jamie
       User nix
       ProxyJump login-tum
       HostName jamie.dos.cit.tum.de
-      IdentityFile ${config.sops.secrets.ssh-remote-builder.path}
+      IdentityFile ${config.services.bunker-creds.files.ssh-remote-builder.path}
     Host eliza
       User nix
       ProxyJump login-tum
       HostName eliza.dos.cit.tum.de
-      IdentityFile ${config.sops.secrets.ssh-remote-builder.path}
+      IdentityFile ${config.services.bunker-creds.files.ssh-remote-builder.path}
     Host login-tum
       User tunnel
       HostName login.dse.in.tum.de
-      IdentityFile ${config.sops.secrets.ssh-remote-builder.path}
+      IdentityFile ${config.services.bunker-creds.files.ssh-remote-builder.path}
       # The jumphost only has a cluster-CA signed certificate on its ecdsa/rsa
       # host keys; the ed25519 key carries an ITO-signed certificate we do not
       # trust. Host blocks match the alias, so repeat the algorithm preference.

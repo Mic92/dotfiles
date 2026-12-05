@@ -1,15 +1,14 @@
-{ pkgs, config, ... }:
+{ config, ... }:
 {
   imports = [
     ../../../nixosModules/lldap
     ../../../nixosModules/lldap/sync-primary.nix
     ../../../nixosModules/lldap/ensure.nix
-    ../../../nixosModules/lldap/alertmanager-smtp.nix
   ];
 
   services.lldap.ensureUsers.alertmanager = {
     email = "alertmanager@thalheim.io";
-    passwordFile = config.clan.core.vars.generators.alertmanager-smtp.files.password.path;
+    passwordFile = "/run/credentials/lldap-ensure.service/password@alertmanager";
     groups = [ "mail" ];
   };
 
@@ -22,13 +21,13 @@
 
   services.lldap.ensureUsers.lldap = {
     email = "lldap@thalheim.io";
-    passwordFile = config.clan.core.vars.generators.lldap-smtp.files.password.path;
+    passwordFile = "/run/credentials/lldap-ensure.service/password@lldap-smtp";
     groups = [ "mail" ];
   };
 
   services.lldap.ensureUsers.authelia = {
     email = "authelia@thalheim.io";
-    passwordFile = config.clan.core.vars.generators.lldap-authelia.files.bind-password.path;
+    passwordFile = "/run/credentials/lldap-ensure.service/ldap-bind-password@authelia-main";
     groups = [
       "lldap_password_manager"
       "mail"
@@ -36,21 +35,6 @@
   };
 
   services.lldap.settings.http_url = "https://lldap.thalheim.io";
-
-  # Self-service password reset emails. Only on eve: eva's database is an
-  # overwritten replica, resets there would be lost.
-  clan.core.vars.generators.lldap-smtp = {
-    files.password = { };
-    files.env = { };
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.openssl
-    ];
-    script = ''
-      openssl rand -base64 24 | tr -d '\n' > "$out/password"
-      printf 'LLDAP_SMTP_OPTIONS__PASSWORD=%s' "$(cat "$out/password")" > "$out/env"
-    '';
-  };
 
   services.lldap.environment = {
     LLDAP_SMTP_OPTIONS__ENABLE_PASSWORD_RESET = "true";
@@ -61,9 +45,15 @@
     LLDAP_SMTP_OPTIONS__FROM = "LLDAP <lldap@thalheim.io>";
   };
 
+  # Self-service password reset emails. Only on eve: eva's database is an
+  # overwritten replica, resets there would be lost.
   systemd.services.lldap.serviceConfig.EnvironmentFile = [
-    config.clan.core.vars.generators.lldap-smtp.files.env.path
+    config.services.bunker-creds.files.lldap-smtp-env.path
   ];
+  services.bunker-creds.files.lldap-smtp-env = {
+    credentials = [ "env@lldap-smtp" ];
+    restartUnits = [ "lldap" ];
+  };
 
   services.nginx.virtualHosts."lldap.thalheim.io" = {
     useACMEHost = "thalheim.io";

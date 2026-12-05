@@ -12,7 +12,6 @@
   ...
 }:
 let
-  gen = config.clan.core.vars.generators.kartei-enroll;
   hostData = import (self.inputs.kartei + "/modules/retiolum/hosts.nix") { inherit lib; };
   hostsJson = pkgs.writeText "kartei-hosts.json" (
     builtins.toJSON (lib.mapAttrs (n: o: o // { ns = hostData.hosts.${n}.owner; }) hostData.own)
@@ -32,7 +31,7 @@ let
             --set KARTEI_HOSTS_JSON ${hostsJson} \
             --set KARTEI_GITHUB_APP_ID 4851082 \
             --set KARTEI_GITHUB_INSTALLATION_ID 159529403 \
-            --set KARTEI_GITHUB_KEY_FILE ${gen.files.private-key.path}
+            --set KARTEI_GITHUB_KEY_FILE ${config.services.bunker-creds.files.kartei-enroll-private-key.path}
         done
       '';
 in
@@ -40,16 +39,9 @@ in
   environment.etc."tinc/retiolum/invitation-created".source = "${hooks}/bin/invitation-created";
   environment.etc."tinc/retiolum/invitation-accepted".source = "${hooks}/bin/invitation-accepted";
 
-  # Populated via `clan vars generate` from the .pem GitHub generates.
-  clan.core.vars.generators.kartei-enroll = {
-    files.private-key.owner = "tincr";
-    prompts.private-key = {
-      description = "GitHub App private key (PEM) for krebs/kartei-enroll";
-      type = "multiline";
-      persist = true;
-    };
-    script = ''
-      cp "$prompts/private-key" "$out/private-key"
-    '';
+  # The .pem that GitHub generates for the app, stored in the bunker by hand.
+  services.bunker-creds.files.kartei-enroll-private-key = {
+    credentials = [ "private-key@kartei-enroll" ];
+    owner = "tincr";
   };
 }

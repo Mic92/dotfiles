@@ -20,6 +20,8 @@ in
 
   nix.distributedBuilds = true;
 
+  services.bunker-creds.files.ssh-remote-builder.credential = "ssh-key@remote-builder";
+
   nix.buildMachines = lib.optionals grpcSupported [
     {
       # gRPC nix-daemon on eve. client cert via `nix-grpc-cert`.
@@ -46,20 +48,20 @@ in
       User nix
       ProxyJump login-tum
       HostName irene.dos.cit.tum.de
-      IdentityFile ${config.sops.secrets.ssh-remote-builder.path}
+      IdentityFile ${config.services.bunker-creds.files.ssh-remote-builder.path}
     Host jamie
       User nix
       ProxyJump login-tum
       HostName jamie.dos.cit.tum.de
-      IdentityFile ${config.sops.secrets.ssh-remote-builder.path}
+      IdentityFile ${config.services.bunker-creds.files.ssh-remote-builder.path}
     Host eliza
       User nix
       ProxyJump login-tum
       HostName eliza.dos.cit.tum.de
-      IdentityFile ${config.sops.secrets.ssh-remote-builder.path}
+      IdentityFile ${config.services.bunker-creds.files.ssh-remote-builder.path}
     Host login-tum
       User tunnel
       HostName login.dse.in.tum.de
-      IdentityFile ${config.sops.secrets.ssh-remote-builder.path}
+      IdentityFile ${config.services.bunker-creds.files.ssh-remote-builder.path}
   '';
 }

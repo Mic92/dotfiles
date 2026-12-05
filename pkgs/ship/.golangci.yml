@@ -1,0 +1,64 @@
+version: "2"
+linters:
+  default: all
+  disable:
+    - cyclop
+    - depguard
+    - err113
+    - exhaustruct
+    - exhaustruct_v5
+    - funlen
+    - gocognit
+    - godox
+    - gomodguard
+    - mnd
+    - varnamelen
+    - noinlineerr
+    - lll
+    - wsl
+    - wsl_v5
+    - misspell
+    # The output of a command line tool is printed.
+    - forbidigo
+    # The styles of the output are package variables.
+    - gochecknoglobals
+    # Errors of os and exec name the file or program already.
+    - wrapcheck
+    # The JSON of nix is camelCase and the one we print is snake_case.
+    - tagliatelle
+  settings:
+    gosec:
+      excludes:
+        # The tool is there to run programs and to write files that
+        # the user names.
+        - G204
+        - G702
+        - G703
+        - G122
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+    rules:
+      # goconst flags repeated test fixture literals (hashes, paths,
+      # HTTP methods). Hoisting them to consts makes tests harder to
+      # read for no correctness gain.
+      - linters: [goconst]
+        path: _test\.go$
+formatters:
+  enable:
+    - gci
+    - gofumpt
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$

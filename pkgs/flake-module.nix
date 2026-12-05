@@ -21,7 +21,8 @@ in
       claude-code = inputs'.llm-agents.claude-code;
     };
 
-    email-sync = pkgs.callPackage ./email-sync { };
+    rbw = pkgs.callPackage ./rbw { };
+    email-sync = pkgs.callPackage ./email-sync { inherit (self'.packages) rbw; };
     msmtp-with-sent = pkgs.callPackage ./msmtp-with-sent { };
     crabfit-cli = pkgs.python3.pkgs.callPackage ./crabfit-cli { };
     inherit (pkgs.callPackages ./firefox-extensions { })
@@ -52,7 +53,12 @@ in
     pi = aiTools.pi;
     # Sandboxed pi for calendar/email tasks
     pim = pkgs.callPackage ./pim {
-      inherit (self'.packages) email-sync crabfit-cli msmtp-with-sent;
+      inherit (self'.packages)
+        email-sync
+        crabfit-cli
+        msmtp-with-sent
+        rbw
+        ;
       pi = self'.packages.pi;
       calendar-cli = micsSkills.calendar-cli.override {
         msmtp = self'.packages.msmtp-with-sent;
@@ -60,6 +66,8 @@ in
       db-cli = micsSkills.db-cli;
       kagi-search = micsSkills.kagi-search;
     };
+    # Installs and deploys the machines of this repository
+    ship = pkgs.callPackage ./ship { };
   }
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
     alertmanager-bar = pkgs.callPackage ./alertmanager-bar { };

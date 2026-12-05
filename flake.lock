@@ -944,10 +944,10 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1795103247,
-        "narHash": "sha256-I9PkwXxFd1no9OE4Ej8Rzupp7hR11FO92ciUWGFYwIM=",
+        "lastModified": 1796290786,
+        "narHash": "sha256-lvImngzDFH4s6Cp5Btb6SFDsKseojfXmFRggQZbtjuE=",
         "ref": "main",
-        "rev": "3af9d2ab3ff1687fe3110011c707d1dacf8b9b69",
+        "rev": "92f1579fcc25385d72e431c9634c082bf75fd09f",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/Mic92/nixpkgs"
@@ -1065,6 +1065,7 @@
         "noctalia-plugins": "noctalia-plugins",
         "punchcard": "punchcard",
         "radicle-mirror": "radicle-mirror",
+        "secret-bunker-iroh": "secret-bunker-iroh",
         "sops-nix": "sops-nix",
         "srvos": "srvos",
         "strace-macos": "strace-macos",
@@ -1074,6 +1075,30 @@
         "tincr": "tincr",
         "treefmt-nix": "treefmt-nix",
         "tribuchet": "tribuchet"
+      }
+    },
+    "secret-bunker-iroh": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "systems": [
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796490497,
+        "narHash": "sha256-CZH+ZkiBrZdbrGC0OZerhk6i+NWZDqsoqyjLP2+lt8Y=",
+        "owner": "Mic92",
+        "repo": "secret-bunker-iroh",
+        "rev": "d7cc055d72920ab856792ed4d37113301be1ea97",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "ref": "systemd",
+        "repo": "secret-bunker-iroh",
+        "type": "github"
       }
     },
     "sops-nix": {

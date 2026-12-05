@@ -1,6 +1,16 @@
 { config, ... }:
 {
-  sops.secrets.shannan-password.neededForUsers = true;
+  # The hash is stored by hand in the secret bunker. It is kept on disk,
+  # because users are created at boot before the bunker can be asked.
+  services.bunker-creds.files.shannan-password-hash = {
+    credentials = [ "password-hash@user-shannan" ];
+    path = "/var/lib/bunker-files/shannan-password-hash";
+  };
+
+  ship.installFiles.${config.services.bunker-creds.files.shannan-password-hash.path} = {
+    group = "user-shannan";
+    name = "password-hash";
+  };
 
   users.users.shannan = {
     isNormalUser = true;
@@ -15,7 +25,7 @@
     ];
     shell = "/run/current-system/sw/bin/zsh";
     uid = 1001;
-    hashedPasswordFile = config.sops.secrets.shannan-password.path;
+    hashedPasswordFile = config.services.bunker-creds.files.shannan-password-hash.path;
     inherit (config.users.users.joerg) openssh;
   };
 }

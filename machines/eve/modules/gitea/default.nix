@@ -12,7 +12,7 @@
       host = "/run/postgresql";
       port = 5432;
     };
-    mailerPasswordFile = config.sops.secrets.gitea-mail.path;
+    mailerPasswordFile = "/run/credentials/gitea.service/mail-password";
     settings.mailer = {
       ENABLED = true;
       FROM = "gitea@thalheim.io";
@@ -45,7 +45,7 @@
         --name ldap
         --host 127.0.0.1 --port 3890 --security-protocol unencrypted
         --bind-dn uid=gitea,ou=people,dc=eve
-        --bind-password "$(cat ${config.sops.secrets.gitea-mail.path})"
+        --bind-password "$(cat "$CREDENTIALS_DIRECTORY/mail-password")"
         --user-search-base ou=people,dc=eve
         --user-filter '(&(memberOf=cn=gitea,ou=groups,dc=eve)(|(uid=%[1]s)(mail=%[1]s)))'
         --username-attribute uid --surname-attribute cn --email-attribute mail
@@ -97,12 +97,10 @@
       "L+ /var/lib/gitea/repositories/mic92/homepage.git/hooks/post-receive.d/homepage - - - - ${hooks}/bin/homepage"
     ];
 
-  sops.secrets.gitea-mail.owner = config.systemd.services.gitea.serviceConfig.User;
-
   services.lldap.ensureGroups = [ "gitea" ];
   services.lldap.ensureUsers.gitea = {
     email = "gitea@thalheim.io";
-    passwordFile = config.sops.secrets.gitea-mail.path;
+    passwordFile = "/run/credentials/lldap-ensure.service/mail-password@gitea";
     groups = [
       "lldap_strict_readonly"
       "mail"

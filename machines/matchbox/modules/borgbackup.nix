@@ -1,3 +1,3 @@
 {
-  clan.core.state.matchbox-nas.folders = [ "/mnt/hdd" ];
+  backup.folders = [ "/mnt/hdd" ];
 }

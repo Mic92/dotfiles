@@ -2,10 +2,12 @@
   config,
   lib,
   pkgs,
+  self,
   ...
 }:
 
 let
+  rbw = self.packages.${pkgs.stdenv.hostPlatform.system}.rbw;
   pythonEnv = pkgs.python3.withPackages (
     ps: with ps; [
       icalendar
@@ -23,7 +25,7 @@ let
   calendarSyncScript = pkgs.writeShellScriptBin "calendar-sync" ''
     #!/usr/bin/env bash
     # Sync calendars with vdirsyncer
-    export PATH="${pkgs.rbw}/bin:$PATH"
+    export PATH="${rbw}/bin:$PATH"
     ${pkgs.vdirsyncer}/bin/vdirsyncer sync
   '';
 
