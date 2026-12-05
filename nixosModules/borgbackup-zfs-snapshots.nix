@@ -20,9 +20,7 @@ let
     in
     if sorted != [ ] then lib.head sorted else null;
 
-  allBackupPaths = lib.unique (
-    lib.flatten (map (state: state.folders or [ ]) (lib.attrValues config.clan.core.state))
-  );
+  allBackupPaths = lib.unique config.backup.folders;
 
   allBackupDatasets = lib.unique (lib.filter (d: d != null) (map pathToDataset allBackupPaths));
 

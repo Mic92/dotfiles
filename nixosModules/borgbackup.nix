@@ -11,32 +11,10 @@ let
   clients = fleet.withTag "backup";
   files = config.services.bunker-creds.files;
 
-  commands =
-    when: command:
-    lib.concatMapStringsSep "\n" (
-      state:
-      lib.optionalString (state.${command} != null) ''
-        echo "Running ${when}-backup command for ${state.name}"
-        /run/current-system/sw/bin/${state.${command}} || failed+=(${lib.escapeShellArg state.name})
-      ''
-    ) (lib.attrValues config.clan.core.state);
-  # The job mounts the system read-only, so database dumps and the like
-  # run before and after it, as root.
-  hook =
-    when: command:
-    pkgs.writeShellScript "borgbackup-${when}-backup-commands" ''
-      failed=()
-      ${commands when command}
-      if [[ ''${#failed[@]} -gt 0 ]]; then
-        echo "${when}-backup commands failed for: ''${failed[*]}"
-        exit 1
-      fi
-    '';
-
   jobModule =
     { name, ... }:
     {
-      paths = lib.unique (lib.concatMap (state: state.folders) (lib.attrValues config.clan.core.state));
+      paths = config.backup.folders;
       environment = {
         BORG_RSH = "ssh -i ${files.borgbackup-ssh.path} -o StrictHostKeyChecking=accept-new -o IdentitiesOnly=Yes -o PasswordAuthentication=no";
         BORG_RELOCATED_REPO_ACCESS_IS_OK = "yes";
@@ -104,22 +82,24 @@ in
 {
   imports = [ ./borgbackup-zfs-snapshots.nix ];
 
+  options.backup.folders = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [ ];
+    description = "The folders that the borgbackup jobs of this host back up.";
+  };
+
   options.services.borgbackup.jobs = lib.mkOption {
     type = lib.types.attrsOf (lib.types.submodule jobModule);
   };
 
   config = lib.mkMerge [
     (lib.mkIf (lib.elem host clients) {
-      clan.core.state = {
-        networkmanager = lib.mkIf (config.networking.networkmanager.enable) {
-          folders = [ "/etc/NetworkManager" ];
-        };
-        system.folders = [
-          "/home"
-          "/var"
-          "/root"
-        ];
-      };
+      backup.folders = [
+        "/home"
+        "/var"
+        "/root"
+      ]
+      ++ lib.optional config.networking.networkmanager.enable "/etc/NetworkManager";
 
       services.borgbackup.jobs.${server}.repo = "borg@${fleet.borgbackup.address}:${directory}/${host}";
 
@@ -131,14 +111,7 @@ in
       };
 
       systemd.services = lib.genAttrs jobs (_: {
-        serviceConfig = {
-          ReadWritePaths = [ "/var/log/telegraf" ];
-          ExecStartPre = [ "+${hook "pre" "preBackupCommand"}" ];
-          ExecStopPost = [ "+${hook "post" "postBackupCommand"}" ];
-          # A database dump can take long.
-          TimeoutStartSec = "infinity";
-          TimeoutStopSec = "infinity";
-        };
+        serviceConfig.ReadWritePaths = [ "/var/log/telegraf" ];
       });
     })
 

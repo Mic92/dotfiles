@@ -9,6 +9,6 @@
     ./uni.nix
   ];
 
-  sops.secrets.eva-telegraf.owner = config.systemd.services.telegraf.serviceConfig.User;
-  services.telegraf.environmentFiles = [ config.sops.secrets.eva-telegraf.path ];
+  services.bunker-creds.files.telegraf-env.restartUnits = [ "telegraf" ];
+  services.telegraf.environmentFiles = [ config.services.bunker-creds.files.telegraf-env.path ];
 }

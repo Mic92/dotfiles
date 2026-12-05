@@ -116,13 +116,8 @@
 
   # User management
   users.mutableUsers = false;
-  # The hash is read when users are created at boot, before the secret
-  # bunker can be asked. The file is therefore kept on disk.
-  users.users.joerg.hashedPasswordFile = config.services.bunker-creds.files.joerg-password-hash.path;
-  services.bunker-creds.files.joerg-password-hash = {
-    credentials = [ "hash@user-joerg" ];
-    path = "/var/lib/bunker-files/joerg-password-hash";
-  };
+  # joerg logs in with the password of root, see ./root-password.nix.
+  users.users.joerg.hashedPasswordFile = config.users.users.root.hashedPasswordFile;
 
   # Network
   networking.networkmanager.enable = lib.mkDefault true;

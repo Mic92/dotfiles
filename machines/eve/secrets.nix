@@ -187,12 +187,64 @@ in
       };
     }
     {
+      # Accounts in lldap. gitea also sends mail with its password.
+      gitea.mail-password = ldapPassword;
+      nextcloud-ldap-config.ldap-password = ldapPassword;
+      lldap-ensure = {
+        "mail-password@gitea" = eve.gitea.mail-password;
+        "ldap-password@nextcloud-ldap-config" = eve.nextcloud-ldap-config.ldap-password;
+      };
+
+      # Stored by hand:
+      #   password of joerg.hackernews50@thalheim.io on toot.matereal.eu
+      mastodon-hnbot.password = kinds.external { };
+      #   password of the admin of grafana
+      grafana.admin-password = kinds.external { };
+      #   signing key of cache.thalheim.io
+      harmonia-dev.sign-key-0 = kinds.external { };
+      #   private key (PEM), webhook secret and OAuth client secret of the
+      #   GitHub App of nixbot
+      nixbot = {
+        github-app-secret-key = kinds.external { };
+        github-webhook-secret = kinds.external { };
+        github-oauth-secret = kinds.external { };
+      };
+    }
+    (file "knot" "keys")
+    (file "acme" "rfc2136-env")
+    (file "nginx" "secure-link")
+    (file "tum-builder" "ssh-key")
+    (file "wg-sicily" "private-key")
+    {
       stalwart = groups.stalwart.secrets;
       lldap-ensure."ldap_password@stalwart" = groups.stalwart.secrets.ldap_password;
       # One "alias destination" per line, stored by hand.
       stalwart-aliases.aliases = kinds.external { };
     }
   ];
+
+  # Stored by hand.
+  groups = {
+    # TSIG keys in the format of knot:
+    #   key:
+    #   - id: acme
+    #     algorithm: hmac-sha256
+    #     secret: …
+    # A key is made with `keymgr -t <id> hmac-sha256`.
+    knot.secrets.keys = kinds.external { };
+    # The key `acme` of knot for lego:
+    #   RFC2136_NAMESERVER=ns1.thalheim.io
+    #   RFC2136_TSIG_ALGORITHM=hmac-sha256.
+    #   RFC2136_TSIG_KEY=acme
+    #   RFC2136_TSIG_SECRET="…"
+    acme.secrets.rfc2136-env = kinds.external { };
+    # An nginx snippet with the secure_link_md5 directive of the download sites.
+    nginx.secrets.secure-link = kinds.external { };
+    # The ssh key for the build machines of TUM.
+    tum-builder.secrets.ssh-key = kinds.external { };
+    # The peer knows the public key of this WireGuard key.
+    wg-sicily.secrets.private-key = kinds.external { };
+  };
 
   groups.nixbot.secrets.tack-env = kinds.envFile {
     TACK_BUILDKITE_TOKEN = eve.nixbot.tangled-api-token;

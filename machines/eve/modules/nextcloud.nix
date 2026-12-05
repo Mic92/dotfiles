@@ -36,7 +36,7 @@
       ${config.services.nextcloud.occ}/bin/nextcloud-occ ldap:set-config "" ldapHost "127.0.0.1"
       ${config.services.nextcloud.occ}/bin/nextcloud-occ ldap:set-config "" ldapPort "3890"
       ${config.services.nextcloud.occ}/bin/nextcloud-occ ldap:set-config "" ldapAgentName "uid=nextcloud,ou=people,dc=eve"
-      ${config.services.nextcloud.occ}/bin/nextcloud-occ ldap:set-config "" ldapAgentPassword "$(cat ${config.sops.secrets.nextcloud-ldap-password.path})"
+      ${config.services.nextcloud.occ}/bin/nextcloud-occ ldap:set-config "" ldapAgentPassword "$(cat "$CREDENTIALS_DIRECTORY/ldap-password")"
       ${config.services.nextcloud.occ}/bin/nextcloud-occ ldap:set-config "" ldapBase "dc=eve"
       ${config.services.nextcloud.occ}/bin/nextcloud-occ ldap:set-config "" ldapBaseUsers "ou=people,dc=eve"
       ${config.services.nextcloud.occ}/bin/nextcloud-occ ldap:set-config "" ldapUserFilter "(memberOf=cn=nextcloud,ou=groups,dc=eve)"
@@ -58,12 +58,10 @@
     };
   };
 
-  sops.secrets.nextcloud-ldap-password.owner = "nextcloud";
-
   services.lldap.ensureGroups = [ "nextcloud" ];
   services.lldap.ensureUsers.nextcloud = {
     email = "nextcloud@thalheim.io";
-    passwordFile = config.sops.secrets.nextcloud-ldap-password.path;
+    passwordFile = "/run/credentials/lldap-ensure.service/ldap-password@nextcloud-ldap-config";
     groups = [
       "lldap_strict_readonly"
       "mail"

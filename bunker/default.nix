@@ -17,9 +17,12 @@
     ./radicle.nix
     ./retiolum.nix
     ./sshd.nix
+    ./tor.nix
+    ./users.nix
     ./wireguard.nix
     ./workstation.nix
     ../machines/bernie/secrets.nix
+    ../machines/blob64/secrets.nix
     ../machines/eve/certificates.nix
     ../machines/eve/secrets.nix
     ../machines/eva/secrets.nix

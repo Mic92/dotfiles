@@ -5,8 +5,13 @@ rec {
     bernie.tags = [
       "backup"
       "logs"
+      "ip-update"
+      "remote-builder"
     ];
-    blob64.tags = [ "radicle" ];
+    blob64.tags = [
+      "radicle"
+      "ip-update"
+    ];
     dorits-laptop.tags = [
       "backup"
       "logs"
@@ -24,6 +29,7 @@ rec {
       "backup"
       "logs"
       "workstation"
+      "remote-builder"
     ];
     matchbox.tags = [
       "backup"
@@ -33,6 +39,8 @@ rec {
       "backup"
       "logs"
       "workstation"
+      "ip-update"
+      "remote-builder"
     ];
   };
 

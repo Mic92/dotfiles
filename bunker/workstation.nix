@@ -9,39 +9,53 @@
   ...
 }:
 let
-  inherit (config.groups.user-joerg) secrets;
+  shannan = [
+    "bernie"
+    "jacquardmachine"
+  ];
 in
 {
-  groups.user-joerg.secrets = {
-    # The login password, stored by hand.
-    password = kinds.external { };
-    hash = mkKind {
-      inputs = { inherit (secrets) password; };
-      runtimeInputs = [ pkgs.mkpasswd ];
-      script = ''
-        mkpasswd -s -m sha-512 < "$in/password" | tr -d '\n' > "$out/value"
-      '';
-    };
-  };
+  # Stored by hand: the password hash of shannan and the ssh key for the
+  # build machines of TUM.
+  groups.user-shannan.secrets.password-hash = kinds.external { };
+  groups.remote-builder.secrets.ssh-key = kinds.external { };
 
-  hosts = lib.genAttrs (fleet.withTag "workstation") (_: {
-    consumers = {
-      bunker-file-joerg-password-hash."hash@user-joerg" = secrets.hash;
-      # Secure boot keys, see nixosModules/limine.nix. A regenerated key
-      # has to be enrolled in the firmware again.
-      sbctl-keys.keys = mkKind {
-        scope = "host";
-        outputs = [ "value" ];
-        runtimeInputs = [
-          pkgs.sbctl
-          pkgs.gnutar
-        ];
-        script = ''
-          printf 'keydir: %s/keys\nguid: %s/GUID\n' "$PWD" "$PWD" > sbctl.conf
-          sbctl --config sbctl.conf --disable-landlock create-keys
-          tar -cf "$out/value" keys
-        '';
+  hosts = lib.mkMerge [
+    (lib.genAttrs (fleet.withTag "workstation") (_: {
+      consumers = {
+        # Secure boot keys, see nixosModules/limine.nix. A regenerated key
+        # has to be enrolled in the firmware again.
+        sbctl-keys.keys = mkKind {
+          scope = "host";
+          outputs = [ "value" ];
+          runtimeInputs = [
+            pkgs.sbctl
+            pkgs.gnutar
+          ];
+          script = ''
+            printf 'keydir: %s/keys\nguid: %s/GUID\n' "$PWD" "$PWD" > sbctl.conf
+            sbctl --config sbctl.conf --disable-landlock create-keys
+            tar -cf "$out/value" keys
+          '';
+        };
       };
-    };
-  });
+    }))
+    (lib.genAttrs shannan (_: {
+      consumers.bunker-file-shannan-password-hash."password-hash@user-shannan" =
+        config.groups.user-shannan.secrets.password-hash;
+    }))
+    (lib.genAttrs (fleet.withTag "remote-builder") (_: {
+      consumers.bunker-file-ssh-remote-builder."ssh-key@remote-builder" =
+        config.groups.remote-builder.secrets.ssh-key;
+    }))
+    (lib.genAttrs (fleet.withTag "ip-update") (_: {
+      # The TSIG key with which the host updates its address in the zone,
+      # in the format of `nsupdate -k`. It is stored by hand, and
+      # machines/eve/modules/knot has the same key.
+      consumers.ip-update.key = kinds.external { scope = "host"; };
+    }))
+    {
+      dorits-laptop.consumers.bunker-file-dorit-password-hash.value = kinds.external { scope = "host"; };
+    }
+  ];
 }

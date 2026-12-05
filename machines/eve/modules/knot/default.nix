@@ -53,11 +53,16 @@ in
   #  algorithm: hmac-sha256
   #  secret: 00000000000000000000000000000000000000000000
   #nix-shell -p knot-dns --run 'keymgr -t my_name hmac-sha256'
-  sops.secrets."knot-keys.conf".owner = "knot";
+  # Stored by hand in the secret bunker, see machines/eve/secrets.nix.
+  services.bunker-creds.files.knot-keys = {
+    credentials = [ "keys@knot" ];
+    owner = "knot";
+    restartUnits = [ "knot" ];
+  };
 
   services.knot = {
     enable = true;
-    keyFiles = [ config.sops.secrets."knot-keys.conf".path ];
+    keyFiles = [ config.services.bunker-creds.files.knot-keys.path ];
     settings = {
       server = {
         listen = [

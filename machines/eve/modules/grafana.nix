@@ -1,4 +1,4 @@
-{ pkgs, config, ... }:
+{ pkgs, ... }:
 let
   credentials = "/run/credentials/grafana.service";
   ldap = pkgs.writeTextFile {
@@ -118,7 +118,7 @@ in
       };
 
       security = {
-        admin_password = "$__file{${config.sops.secrets.grafana-admin-password.path}}";
+        admin_password = "$__file{${credentials}/admin-password}";
         secret_key = "$__file{${credentials}/secret-key}";
       };
     };
@@ -148,10 +148,5 @@ in
       limit_req zone=login burst=10 nodelay;
       proxy_pass http://localhost:3001;
     '';
-  };
-
-  sops.secrets = {
-    grafana-admin-password.owner = "grafana";
-    # Only used for SMTP auth against the grafana mail account.
   };
 }

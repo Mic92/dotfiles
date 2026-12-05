@@ -1,5 +1,4 @@
 {
-  config,
   pkgs,
   self,
   ...
@@ -66,9 +65,9 @@ in
         listen = webUnixSocket;
         domain = "nixbot.thalheim.io";
         credentials = {
-          "github-app-secret-key" = config.sops.secrets.buildbot-github-app-secret-key.path;
-          "github-webhook-secret" = config.sops.secrets.buildbot-github-webhook-secret.path;
-          "github-oauth-secret" = config.sops.secrets.buildbot-github-oauth-secret.path;
+          "github-app-secret-key" = "/run/bunker-creds.sock";
+          "github-webhook-secret" = "/run/bunker-creds.sock";
+          "github-oauth-secret" = "/run/bunker-creds.sock";
           "gitea-token" = "/run/bunker-creds.sock";
           "gitea-oauth-secret" = "/run/bunker-creds.sock";
           "oidc-client-secret" = "/run/bunker-creds.sock";

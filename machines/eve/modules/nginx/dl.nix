@@ -7,7 +7,7 @@ let
     locations."/files/".extraConfig = ''
       internal;
       secure_link $arg_st;
-      include ${config.sops.secrets.nginx-secure-link.path};
+      include ${config.services.bunker-creds.files.nginx-secure-link.path};
 
       if ($secure_link = "") { return 403; }
       if ($secure_link = "0") { return 403; }
@@ -24,5 +24,9 @@ in
     virtualHosts."dl.lekwati.com" = site "dl.lekwati.com";
   };
 
-  sops.secrets.nginx-secure-link.owner = "nginx";
+  services.bunker-creds.files.nginx-secure-link = {
+    credentials = [ "secure-link@nginx" ];
+    owner = "nginx";
+    restartUnits = [ "nginx" ];
+  };
 }

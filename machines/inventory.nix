@@ -33,50 +33,5 @@ clan-core.lib.clan {
       matchbox.deploy.targetHost = "root@matchbox.x";
       jacquardmachine.deploy.targetHost = "root@jacquardmachine.x";
     };
-
-    instances = {
-      emergency-access = {
-        module.name = "emergency-access";
-        module.input = "clan-core";
-        roles.default.tags.nixos = { };
-      };
-
-      internet = {
-        module.name = "internet";
-        module.input = "clan-core";
-        roles.default.machines.eve = {
-          settings.host = "eve.i";
-        };
-        roles.default.machines.eva = {
-          settings.host = "eva.i";
-        };
-      };
-
-      tor.roles.server.tags.nixos = { };
-
-      users-root = {
-        module.name = "users";
-        module.input = "clan-core";
-        roles.default.tags.nixos = { };
-        roles.default.settings = {
-          user = "root";
-          prompt = false;
-          groups = [ ];
-        };
-      };
-
-      localbackup-turingmachine = {
-        module.name = "localbackup";
-        module.input = "clan-core";
-        roles.default.machines.turingmachine.settings = {
-          targets.hdd = {
-            directory = "/backup-2tb/turingmachine";
-            mountpoint = "/backup-2tb";
-            preMountHook = "localbackup-unlock-hdd";
-          };
-        };
-        roles.default.extraModules = [ ../machines/turingmachine/modules/localbackup.nix ];
-      };
-    };
   };
 }

@@ -19,6 +19,9 @@
     ./bunker.nix
     ./borgbackup.nix
     ./sshd.nix
+    ./emergency-access
+    ./tor.nix
+    ./root-password.nix
     ./wireguard.nix
     ./nix-path.nix
     ./nix-grpc-cert.nix

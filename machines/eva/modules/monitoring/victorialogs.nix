@@ -11,9 +11,11 @@
   };
 
   # htpasswd with one entry per shipper (own hosts, doctor cluster, makefu's
-  # hosts via retiolum). Plaintext for external parties lives in
-  # promtail-<name>-password so it can be handed over / rotated separately.
-  sops.secrets.promtail-nginx-password.owner = "nginx";
+  # hosts via retiolum). It is stored by hand in the secret bunker.
+  services.bunker-creds.files.loki-htpasswd = {
+    owner = "nginx";
+    restartUnits = [ "nginx" ];
+  };
 
   # external shippers (makefu, doctor-cluster) still push to loki.r
   security.acme.certs."loki.r".server = config.retiolum.ca.acmeURL;
@@ -23,7 +25,7 @@
       serverName = "loki.r";
       enableACME = true;
       addSSL = true;
-      basicAuthFile = config.sops.secrets.promtail-nginx-password.path;
+      basicAuthFile = config.services.bunker-creds.files.loki-htpasswd.path;
       # Shipper credentials are shared with external parties: write-only.
       locations."/".return = "403";
       # Grafana on eve queries through here.

@@ -84,11 +84,12 @@
     ];
   };
   # SMTP_PASSWORD is the password of the lldap account on eve, the
-  # remaining tokens (pushover, telegram) from sops.
+  # remaining tokens (pushover, telegram) are stored by hand.
   systemd.services.alertmanager.serviceConfig.EnvironmentFile = [
     config.services.bunker-creds.files.alertmanager-env.path
-    config.sops.secrets.alertmanager.path
+    config.services.bunker-creds.files.alertmanager-tokens.path
   ];
+  services.bunker-creds.files.alertmanager-tokens.restartUnits = [ "alertmanager" ];
   services.bunker-creds.files.alertmanager-env = {
     credentials = [ "env@alertmanager" ];
     restartUnits = [ "alertmanager" ];
