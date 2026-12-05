@@ -81,6 +81,9 @@ in
         ExecStopPost = "-${lib.getExe' pkgs.iproute2 "ip"} link del ${interface}";
       };
       script = ''
+        # An interface that something else made, such as networkd before
+        # this module was used, is replaced.
+        ip link del ${interface} 2> /dev/null || true
         ip link add ${interface} type wireguard
         wg set ${interface} private-key "$CREDENTIALS_DIRECTORY/key" ${lib.optionalString isController "listen-port ${toString controllers.${host}.port}"}
         ${lib.concatMapStrings (address: ''
