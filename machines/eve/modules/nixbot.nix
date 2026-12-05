@@ -226,6 +226,9 @@ in
     };
   };
 
+  # flakelet owns nixbot.service; a full unit of the host would hide it.
+  systemd.services.nixbot.overrideStrategy = "asDropin";
+
   users.users.nixbot = {
     isSystemUser = true;
     group = "nixbot";
