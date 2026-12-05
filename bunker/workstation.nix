@@ -19,6 +19,9 @@ in
   # build machines of TUM.
   groups.user-shannan.secrets.password-hash = kinds.external { };
   groups.remote-builder.secrets.ssh-key = kinds.external { };
+  # The user name and the password for the VPN of the university, one
+  # line each.
+  groups.tum-vpn.secrets.auth = kinds.external { };
 
   hosts = lib.mkMerge [
     (lib.genAttrs (fleet.withTag "workstation") (_: {
@@ -48,6 +51,13 @@ in
       consumers.bunker-file-ssh-remote-builder."ssh-key@remote-builder" =
         config.groups.remote-builder.secrets.ssh-key;
     }))
+    (lib.genAttrs [ "evo" "turingmachine" ] (_: {
+      consumers.bunker-file-tum-vpn-auth."auth@tum-vpn" = config.groups.tum-vpn.secrets.auth;
+    }))
+    {
+      evo.consumers.bunker-file-ssh-remote-builder."ssh-key@remote-builder" =
+        config.groups.remote-builder.secrets.ssh-key;
+    }
     (lib.genAttrs (fleet.withTag "ip-update") (_: {
       # The TSIG key with which the host updates its address in the zone,
       # in the format of `nsupdate -k`. It is stored by hand, and

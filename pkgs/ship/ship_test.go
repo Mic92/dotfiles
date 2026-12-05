@@ -63,7 +63,7 @@ func TestStageWritesFilesWithTheirModes(t *testing.T) {
 		"host-web1/sbctl-keys.service/keys":   tarOf(t, map[string]string{"keys/PK/PK.key": "pk"}),
 	})
 	dir := t.TempDir()
-	if err := stage(repo, "web1", dir); err != nil {
+	if err := stage(repo, Host{Name: "web1"}, dir); err != nil {
 		t.Fatal(err)
 	}
 	for path, want := range map[string]struct {
@@ -84,7 +84,7 @@ func TestStageWritesFilesWithTheirModes(t *testing.T) {
 		}
 	}
 	// A second run replaces the read-only files.
-	if err := stage(repo, "web1", dir); err != nil {
+	if err := stage(repo, Host{Name: "web1"}, dir); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -93,7 +93,7 @@ func TestStageFailsWhenASecretIsMissing(t *testing.T) {
 	t.Parallel()
 
 	repo := fakeRepo(t, map[string][]byte{"shared/ssh-host-key-web1": []byte("private")})
-	if err := stage(repo, "web1", t.TempDir()); err == nil {
+	if err := stage(repo, Host{Name: "web1"}, t.TempDir()); err == nil {
 		t.Fatal("expected an error")
 	}
 }
@@ -267,5 +267,69 @@ func TestUpdateRefusesOtherActionsOnDarwin(t *testing.T) {
 	}
 	if err := checkActions([]Host{{Name: "evo", Darwin: true}}, "switch"); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestPlaceScriptKeepsTheModesOfExistingDirectories(t *testing.T) {
+	t.Parallel()
+
+	staged, root := t.TempDir(), t.TempDir()
+	if err := os.MkdirAll(filepath.Join(staged, "etc/ssh"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(staged, "etc/ssh/key"), []byte("k"), 0o400); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(root, "etc"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// macOS has /var as a link, which its tar does not unpack through.
+	if err := os.Symlink("etc", filepath.Join(root, "link")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(staged, "link/sub"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(staged, "link/sub/file"), []byte("f"), 0o400); err != nil {
+		t.Fatal(err)
+	}
+	files, err := archive(staged)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := command("sh", "-c", placeScript(root))
+	cmd.Stdin = bytes.NewReader(files)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+
+	for path, want := range map[string]os.FileMode{
+		"etc": 0o755, "etc/ssh/key": 0o400, "etc/sub/file": 0o400,
+	} {
+		info, err := os.Stat(filepath.Join(root, path))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode().Perm() != want {
+			t.Errorf("%s has mode %o, want %o", path, info.Mode().Perm(), want)
+		}
+	}
+}
+
+func TestInstallFilesOfAMacComeFromItsDarwinConfiguration(t *testing.T) {
+	t.Parallel()
+
+	var asked string
+	repo := &Repo{run: func(_ string, args ...string) ([]byte, error) {
+		asked = args[len(args)-1]
+
+		return []byte("{}"), nil
+	}}
+	if _, err := repo.InstallFiles(Host{Name: "evo", Darwin: true}); err != nil {
+		t.Fatal(err)
+	}
+	if asked != ".#darwinConfigurations.evo.config.ship.installFiles" {
+		t.Error(asked)
 	}
 }

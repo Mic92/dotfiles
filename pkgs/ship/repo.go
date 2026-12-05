@@ -159,15 +159,19 @@ func (r *Repo) BunkerHost() (string, error) {
 	return string(out), err
 }
 
-func (r *Repo) InstallFiles(host string) (map[string]InstallFile, error) {
+func (r *Repo) InstallFiles(host Host) (map[string]InstallFile, error) {
+	configurations := "nixosConfigurations"
+	if host.Darwin {
+		configurations = "darwinConfigurations"
+	}
 	out, err := r.run("nix", "eval", "--json",
-		".#nixosConfigurations."+host+".config.ship.installFiles")
+		".#"+configurations+"."+host.Name+".config.ship.installFiles")
 	if err != nil {
 		return nil, err
 	}
 	var files map[string]InstallFile
 	if err := json.Unmarshal(out, &files); err != nil {
-		return nil, fmt.Errorf("ship.installFiles of %s: %w", host, err)
+		return nil, fmt.Errorf("ship.installFiles of %s: %w", host.Name, err)
 	}
 
 	return files, nil

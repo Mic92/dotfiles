@@ -14,10 +14,10 @@ import (
 
 // stage fetches the install files of a host into dir, which is laid out
 // like the root of the host.
-func stage(r *Repo, host, dir string) error {
+func stage(r *Repo, host Host, dir string) error {
 	var files map[string]InstallFile
 
-	err := step("Reading what "+host+" keeps on disk", func() error {
+	err := step("Reading what "+host.Name+" keeps on disk", func() error {
 		var err error
 		files, err = r.InstallFiles(host)
 
@@ -36,7 +36,7 @@ func stage(r *Repo, host, dir string) error {
 		err := step("Fetching "+styleDim.Render(file.Group+"/"+file.Name)+" for "+path, func() error {
 			value, err := r.Secret(file.Group, file.Name)
 			if err != nil {
-				return fmt.Errorf("%s/%s could not be read, `ship secrets status %s` shows what is missing\n%w", file.Group, file.Name, host, err)
+				return fmt.Errorf("%s/%s could not be read, `ship secrets status %s` shows what is missing\n%w", file.Group, file.Name, host.Name, err)
 			}
 
 			return place(dir, path, file, value)
@@ -91,15 +91,34 @@ func archive(dir string) ([]byte, error) {
 	return command("tar", "-cf", "-", "-C", dir, "--owner=0", "--group=0", ".").Output()
 }
 
-// The identity of bunker-creds is encrypted when its key service runs, so
-// both are started again when the host already runs them.
-const afterPush = `
+// placeScript is a shell script that puts the files of an archive on its
+// stdin below root. The archive is not unpacked there directly. That
+// would give directories such as /etc the modes of the archive, and the
+// tar of macOS refuses to unpack through the link that /var is there.
+func placeScript(root string) string {
+	return `
+set -eu
 umask 077
-# /etc and /var keep their modes.
-tar -xpf - -C / --no-same-owner --no-overwrite-dir
-if systemctl cat bunker-creds-keygen.service > /dev/null 2>&1; then
-  systemctl restart bunker-creds-keygen.service
-  systemctl try-restart bunker-creds.service
+staged=$(mktemp -d)
+trap 'rm -rf "$staged"' EXIT
+tar -xpf - -C "$staged"
+(cd "$staged" && find . -type f) | while read -r file; do
+  mkdir -p "$(dirname "` + root + `/$file")"
+  mv -f "$staged/$file" "` + root + `/$file"
+done
+`
+}
+
+// bunker-creds seals a key that it finds when it starts, so it is started
+// again when the host already runs it.
+const restartDaemon = `
+if command -v systemctl > /dev/null 2>&1; then
+  if systemctl cat bunker-creds-keygen.service > /dev/null 2>&1; then
+    systemctl restart bunker-creds-keygen.service
+    systemctl try-restart bunker-creds.service
+  fi
+elif launchctl print system/org.nixos.bunker-creds > /dev/null 2>&1; then
+  launchctl kickstart -k system/org.nixos.bunker-creds
 fi
 `
 
@@ -112,14 +131,14 @@ func push(r *Repo, name, target string) error {
 		target = host.Deploy.Target
 	}
 
-	return withStaged(r, name, func(dir string) error {
+	return withStaged(r, host, func(dir string) error {
 		return step("Copying to "+target, func() error {
 			files, err := archive(dir)
 			if err != nil {
 				return err
 			}
 			// The same variable that nix and nixos-rebuild read.
-			args := append(strings.Fields(os.Getenv("NIX_SSHOPTS")), target, afterPush)
+			args := append(strings.Fields(os.Getenv("NIX_SSHOPTS")), target, placeScript("")+restartDaemon)
 			cmd := command("ssh", args...)
 			cmd.Stdin = bytes.NewReader(files)
 			if out, err := cmd.CombinedOutput(); err != nil {
@@ -156,7 +175,7 @@ func install(r *Repo, host, target string, extra []string) error {
 			" cannot reach it until "+bunkerHost+" is installed.")
 	}
 
-	return withStaged(r, host, func(dir string) error {
+	return withStaged(r, known, func(dir string) error {
 		if local != "" && host == bunkerHost {
 			// A bunker that is served would be copied half written.
 			unlock, err := lockBunker(local)
@@ -196,7 +215,7 @@ func install(r *Repo, host, target string, extra []string) error {
 // withStaged fetches the install files into a directory in memory that is
 // removed afterwards. A bunker on this machine is stopped before use runs,
 // so that its files can be copied.
-func withStaged(r *Repo, host string, use func(dir string) error) error {
+func withStaged(r *Repo, host Host, use func(dir string) error) error {
 	tmp, err := os.MkdirTemp(os.Getenv("XDG_RUNTIME_DIR"), "ship-")
 	if err != nil {
 		return err
@@ -207,7 +226,7 @@ func withStaged(r *Repo, host string, use func(dir string) error) error {
 		return err
 	}
 	err = r.withBunker(func() error {
-		if err := requireGenerated(r, host); err != nil {
+		if err := requireGenerated(r, host.Name); err != nil {
 			return err
 		}
 

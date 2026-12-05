@@ -49,11 +49,11 @@
       idFile = ./ids/joerg;
     };
   }
-  // lib.mapAttrs (_: _: { }) fleet.hosts;
+  // lib.mapAttrs (_: _: { }) (fleet.hosts // fleet.darwinHosts);
 
   # The keys of the hosts are made here and kept in the group `hostkeys`.
   # `ship install` and `ship secrets push` put them on the hosts.
-  hosts = lib.mapAttrs (_: _: { provisionKey = true; }) fleet.hosts;
+  hosts = lib.mapAttrs (_: _: { provisionKey = true; }) (fleet.hosts // fleet.darwinHosts);
 
   # Public values that every host may read. Some are also committed in
   # this repository, see services.bunker-creds.pinned.

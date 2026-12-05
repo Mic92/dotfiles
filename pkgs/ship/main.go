@@ -226,7 +226,12 @@ to nixos-anywhere as --extra-files.`,
 				return err
 			}
 
-			return r.withBunker(func() error { return stage(r, args[0], args[1]) })
+			host, err := r.Host(args[0])
+			if err != nil {
+				return err
+			}
+
+			return r.withBunker(func() error { return stage(r, host, args[1]) })
 		},
 	}
 }
