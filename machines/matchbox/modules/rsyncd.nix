@@ -19,7 +19,7 @@
   services.bunker-creds.files.rsyncd-secrets = {
     credentials = [ "secrets-file@rsyncd" ];
     owner = "rsyncd";
-    restartUnits = [ "rsyncd" ];
+    restartUnits = [ "rsync" ];
   };
   networking.firewall.allowedTCPPorts = [ 873 ];
 
