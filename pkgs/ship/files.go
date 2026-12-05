@@ -132,22 +132,84 @@ func push(r *Repo, name, target string) error {
 	}
 
 	return withStaged(r, host, func(dir string) error {
-		return step("Copying to "+target, func() error {
-			files, err := archive(dir)
-			if err != nil {
-				return err
-			}
-			// The same variable that nix and nixos-rebuild read.
-			args := append(strings.Fields(os.Getenv("NIX_SSHOPTS")), target, placeScript("")+restartDaemon)
-			cmd := command("ssh", args...)
-			cmd.Stdin = bytes.NewReader(files)
-			if out, err := cmd.CombinedOutput(); err != nil {
-				return fmt.Errorf("%w\n%s", err, strings.TrimSpace(string(out)))
+		return r.movingBunker(host.Name, dir, func(moves bool) error {
+			script := placeScript("") + restartDaemon
+			if moves {
+				script = stopBunker + script + startBunker
 			}
 
-			return nil
+			return step("Copying to "+target, func() error {
+				files, err := archive(dir)
+				if err != nil {
+					return err
+				}
+				// The same variable that nix and nixos-rebuild read.
+				args := append(strings.Fields(os.Getenv("NIX_SSHOPTS")), target, script)
+				cmd := command("ssh", args...)
+				cmd.Stdin = bytes.NewReader(files)
+				if out, err := cmd.CombinedOutput(); err != nil {
+					return fmt.Errorf("%w\n%s", err, strings.TrimSpace(string(out)))
+				}
+
+				return nil
+			})
 		})
 	})
+}
+
+// A host that already runs a bunker gets the one from this machine in its
+// place. Its service runs as a user of its own, which has to own the
+// files.
+const stopBunker = `
+systemctl stop bunker.service 2> /dev/null || true
+`
+
+const startBunker = `
+if [ -d /var/lib/private/secret-bunker ]; then
+  chown -R --reference=/var/lib/private/secret-bunker /var/lib/private/secret-bunker
+fi
+if systemctl cat bunker.service > /dev/null 2>&1; then
+  systemctl start bunker.service
+fi
+`
+
+// movingBunker adds a bunker that lives on this machine to the files in
+// dir when host is its home, and retires the local copy once deliver has
+// brought the files there.
+func (r *Repo) movingBunker(host, dir string, deliver func(moves bool) error) error {
+	local, err := r.localBunker()
+	if err != nil {
+		return err
+	}
+	home, err := r.BunkerHost()
+	if err != nil {
+		return err
+	}
+	if local == "" || host != home {
+		return deliver(false)
+	}
+	// A bunker that is served would be copied half written.
+	unlock, err := lockBunker(local)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+
+	err = step("Adding the bunker itself", func() error { return placeBunker(local, dir) })
+	if err != nil {
+		return err
+	}
+	if err := deliver(true); err != nil {
+		return err
+	}
+	// The copy on this machine would fall behind from now on.
+	moved := local + ".moved"
+	if err := os.Rename(local, moved); err != nil {
+		return err
+	}
+	done("The bunker lives on " + host + " now. Delete " + moved + " once it runs there.")
+
+	return nil
 }
 
 func install(r *Repo, host, target string, extra []string) error {
@@ -176,39 +238,20 @@ func install(r *Repo, host, target string, extra []string) error {
 	}
 
 	return withStaged(r, known, func(dir string) error {
-		if local != "" && host == bunkerHost {
-			// A bunker that is served would be copied half written.
-			unlock, err := lockBunker(local)
-			if err != nil {
-				return err
+		return r.movingBunker(host, dir, func(bool) error {
+			headline("Installing " + host + " on " + target)
+			args := append([]string{"--extra-files", dir, "--flake", ".#" + host, target}, extra...)
+			// nixos-anywhere asks questions, such as the passphrase of a disk.
+			cmd := command("nixos-anywhere", args...)
+			cmd.Dir = r.dir
+			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+			if err := cmd.Run(); err != nil {
+				return fmt.Errorf("nixos-anywhere: %w", err)
 			}
-			defer unlock()
+			done(host + " is installed")
 
-			err = step("Adding the bunker itself", func() error { return placeBunker(local, dir) })
-			if err != nil {
-				return err
-			}
-		}
-		headline("Installing " + host + " on " + target)
-		args := append([]string{"--extra-files", dir, "--flake", ".#" + host, target}, extra...)
-		// nixos-anywhere asks questions, such as the passphrase of a disk.
-		cmd := command("nixos-anywhere", args...)
-		cmd.Dir = r.dir
-		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-		if err := cmd.Run(); err != nil {
-			return fmt.Errorf("nixos-anywhere: %w", err)
-		}
-		done(host + " is installed")
-		if local != "" && host == bunkerHost {
-			// The copy on this machine would fall behind from now on.
-			moved := local + ".moved"
-			if err := os.Rename(local, moved); err != nil {
-				return err
-			}
-			done("The bunker lives on " + host + " now. Delete " + moved + " once it runs there.")
-		}
-
-		return nil
+			return nil
+		})
 	})
 }
 

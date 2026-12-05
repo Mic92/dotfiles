@@ -1,7 +1,7 @@
 # The secret bunker for the machines of this repo.
 #
 # `ship init` makes the bunker on the machine of the admin, and
-# `ship install eve` brings it here, see pkgs/ship.
+# `ship secrets push eve` brings it here, see pkgs/ship.
 { lib, self, ... }:
 let
   admin = ../../../bunker/ids/joerg;
