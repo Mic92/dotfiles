@@ -268,6 +268,10 @@ func installCmd(repo func() (*Repo, error)) *cobra.Command {
 The machine at the target is wiped. It only has to be reachable by ssh,
 for example a rescue system or the installer image.
 
+What nixos-facter finds on the machine is written to
+machines/HOST/facter.json, which the configuration of the host reads.
+Commit the file afterwards.
+
 When the bunker still lives on this machine, the host that is to run it
 takes it along.`,
 		Args: cobra.MinimumNArgs(1),

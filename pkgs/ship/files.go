@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -240,19 +241,56 @@ func install(r *Repo, host, target string, extra []string) error {
 	return withStaged(r, known, func(dir string) error {
 		return r.movingBunker(host, dir, func(bool) error {
 			headline("Installing " + host + " on " + target)
-			args := append([]string{"--extra-files", dir, "--flake", ".#" + host, target}, extra...)
+			report := filepath.Join(r.dir, hardwareReport(host))
+			// The error is ignored, because a new host has no report yet.
+			before, _ := os.ReadFile(report)
 			// nixos-anywhere asks questions, such as the passphrase of a disk.
-			cmd := command("nixos-anywhere", args...)
+			cmd := command("nixos-anywhere", installArgs(host, dir, target, extra)...)
 			cmd.Dir = r.dir
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 			if err := cmd.Run(); err != nil {
-				return fmt.Errorf("nixos-anywhere: %w", err)
+				return errors.Join(fmt.Errorf("nixos-anywhere: %w", err), restoreReport(report, before))
+			}
+			if after, err := os.ReadFile(report); err == nil && !bytes.Equal(before, after) {
+				done(hardwareReport(host) + " changed, commit it")
 			}
 			done(host + " is installed")
 
 			return nil
 		})
 	})
+}
+
+// hardwareReport is the file of a host that holds what nixos-facter found
+// on its machine. The NixOS configuration reads it.
+func hardwareReport(host string) string {
+	return filepath.Join("machines", host, "facter.json")
+}
+
+// installArgs lets nixos-anywhere write the hardware report. It does so
+// after the installer has booted and before it evaluates the host, and it
+// tells git about a new file by itself.
+func installArgs(host, files, target string, extra []string) []string {
+	return slices.Concat([]string{
+		"--extra-files", files,
+		"--generate-hardware-config", "nixos-facter", hardwareReport(host),
+		"--flake", ".#" + host, target,
+	}, extra)
+}
+
+// restoreReport undoes what a failed install did to the hardware report.
+// nixos-anywhere empties the file before it asks the machine, so a failed
+// connection leaves an empty report behind.
+func restoreReport(report string, before []byte) error {
+	info, err := os.Stat(report)
+	if err != nil || info.Size() > 0 {
+		return nil //nolint:nilerr // Without a file there is nothing to undo.
+	}
+	if before == nil {
+		return os.Remove(report)
+	}
+
+	return os.WriteFile(report, before, info.Mode())
 }
 
 // withStaged fetches the install files into a directory in memory that is

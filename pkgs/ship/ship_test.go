@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -331,5 +332,47 @@ func TestInstallFilesOfAMacComeFromItsDarwinConfiguration(t *testing.T) {
 	}
 	if asked != ".#darwinConfigurations.evo.config.ship.installFiles" {
 		t.Error(asked)
+	}
+}
+
+func TestInstallAsksNixosAnywhereForAHardwareReport(t *testing.T) {
+	t.Parallel()
+
+	got := strings.Join(installArgs("web1", "/run/files", "root@192.0.2.1", []string{"--debug"}), " ")
+	want := "--extra-files /run/files --generate-hardware-config nixos-facter machines/web1/facter.json" +
+		" --flake .#web1 root@192.0.2.1 --debug"
+	if got != want {
+		t.Error(got)
+	}
+}
+
+func TestFailedInstallKeepsTheOldHardwareReport(t *testing.T) {
+	t.Parallel()
+
+	report := filepath.Join(t.TempDir(), "facter.json")
+	for _, c := range []struct{ left, old, want string }{
+		{left: "", old: "old", want: "old"},
+		{left: "new", old: "old", want: "new"},
+	} {
+		if err := os.WriteFile(report, []byte(c.left), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := restoreReport(report, []byte(c.old)); err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(report)
+		if err != nil || string(got) != c.want {
+			t.Error(string(got), err)
+		}
+	}
+
+	if err := os.WriteFile(report, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := restoreReport(report, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(report); !errors.Is(err, fs.ErrNotExist) {
+		t.Error("an empty report of a host that had none is left behind")
 	}
 }
