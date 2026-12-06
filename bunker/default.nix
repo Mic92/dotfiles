@@ -21,7 +21,7 @@
     ./users.nix
     ./wireguard.nix
     ./workstation.nix
-    ../machines/bernie/secrets.nix
+    ../machines/falks-laptop/secrets.nix
     ../machines/blob64/secrets.nix
     ../machines/eve/certificates.nix
     ../machines/eve/secrets.nix

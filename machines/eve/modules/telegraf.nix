@@ -6,7 +6,6 @@
         let
           mobileUrls = [
             "turingmachine.r"
-            "bernie.r"
           ];
         in
         [

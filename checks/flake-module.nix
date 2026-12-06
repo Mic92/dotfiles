@@ -15,7 +15,7 @@ let
       "eve"
       "turingmachine"
       "matchbox"
-      "bernie"
+      "falks-laptop"
       "jacquardmachine"
       "dorits-laptop"
     ];

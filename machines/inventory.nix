@@ -25,7 +25,7 @@ clan-core.lib.clan {
         deploy.targetHost = "root@evo.x";
       };
       turingmachine.deploy.targetHost = "root@turingmachine.x";
-      bernie.deploy.targetHost = "root@bernie.x";
+      falks-laptop.deploy.targetHost = "root@falks-laptop.x";
       blob64.deploy = {
         targetHost = "root@blob64.x";
         forwardAgent = true;

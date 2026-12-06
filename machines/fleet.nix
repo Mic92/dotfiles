@@ -10,15 +10,13 @@ rec {
   # system instead of the one that runs the command, and `explicit` keeps
   # a host out of a deploy that names no hosts.
   hosts = {
-    bernie = {
+    falks-laptop = {
       tags = [
         "backup"
         "logs"
-        "ip-update"
-        "remote-builder"
       ];
       deploy = {
-        target = "root@bernie.x";
+        target = "root@falks-laptop.x";
         explicit = true;
       };
     };
@@ -140,7 +138,7 @@ rec {
     };
     # `controller` is the one whose prefix is used for <host>.x.
     peers = {
-      bernie = {
+      falks-laptop = {
         suffix = "ca55:fdaf:b12b:3027";
         controller = "eva";
       };

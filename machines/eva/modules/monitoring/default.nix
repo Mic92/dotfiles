@@ -32,7 +32,6 @@
           {
             targets = [
               "turingmachine.r:9273"
-              "bernie.r:9273"
               #"rock.r:9273"
             ];
             labels.type = "mobile";

@@ -9,10 +9,7 @@
   ...
 }:
 let
-  shannan = [
-    "bernie"
-    "jacquardmachine"
-  ];
+  shannan = [ "jacquardmachine" ];
 in
 {
   # Stored by hand: the password hash of shannan and the ssh key for the

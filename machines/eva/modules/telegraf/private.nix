@@ -19,7 +19,6 @@ in
         })
         [
           "turingmachine"
-          "bernie"
         ]
       )
       ++ (map (url: {
