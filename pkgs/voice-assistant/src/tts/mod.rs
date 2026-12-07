@@ -22,6 +22,8 @@ use std::time::{Duration, Instant};
 use g2p::English;
 use kitten::{Kitten, SAMPLE_RATE};
 
+use crate::trace::Trace;
+
 /// Longest phoneme string the model saw much of in training.
 const MAX_PHONEMES: usize = 350;
 /// Silence between sentences.
@@ -66,6 +68,7 @@ struct Synth {
     voice: String,
     speed: f32,
     engine: Option<Engine>,
+    trace: Trace,
 }
 
 /// English voices read German loan words the English way ("mate" as in
@@ -76,7 +79,7 @@ fn respell(text: &str) -> String {
 }
 
 impl Tts {
-    pub fn new(model_dir: PathBuf, voice: &str, speed: f32) -> Self {
+    pub fn new(model_dir: PathBuf, voice: &str, speed: f32, trace: Trace) -> Self {
         let synth = Synth {
             model_dir,
             voice: voice.to_owned(),
@@ -86,6 +89,7 @@ impl Tts {
                 1.0
             },
             engine: None,
+            trace,
         };
         let playback: Shared = Arc::new(Mutex::new(Playback {
             pending: 0,
@@ -94,7 +98,7 @@ impl Tts {
         let (jobs, job_rx) = mpsc::channel::<Job>();
         let (utter_tx, utter_rx) = mpsc::channel::<Utterance>();
         let shared = Arc::clone(&playback);
-        thread::spawn(move || player(&utter_rx, &shared));
+        thread::spawn(move || player(&utter_rx, &shared, trace));
         let shared = Arc::clone(&playback);
         thread::spawn(move || synth.serve(&job_rx, &utter_tx, &shared));
         Tts { jobs, playback }
@@ -145,11 +149,16 @@ impl Synth {
             .send(Utterance { rate, chunks })
             .map_err(|_| "TTS player thread is gone")?;
         if let Some((samples, _)) = hit {
+            self.trace.log("reply read from the cache");
             let _ = tx.send(samples);
             return Ok(());
         }
         let mut all = Vec::new();
+        let trace = self.trace;
         let res = self.synthesize(&job.text, &mut |piece: &[f32]| {
+            if all.is_empty() {
+                trace.log("first sentence synthesized");
+            }
             all.extend_from_slice(piece);
             let _ = tx.send(piece.to_vec());
         });
@@ -273,9 +282,9 @@ fn store_cached(path: &Path, samples: &[f32], rate: u32) {
     }
 }
 
-fn player(utterances: &Receiver<Utterance>, shared: &Shared) {
+fn player(utterances: &Receiver<Utterance>, shared: &Shared, trace: Trace) {
     for u in utterances {
-        if let Err(e) = play(&u) {
+        if let Err(e) = play(&u, trace) {
             eprintln!("voice-assistant: pw-play: {e}");
         }
         let mut p = lock(shared);
@@ -284,7 +293,7 @@ fn player(utterances: &Receiver<Utterance>, shared: &Shared) {
     }
 }
 
-fn play(u: &Utterance) -> Result<(), String> {
+fn play(u: &Utterance, trace: Trace) -> Result<(), String> {
     let Ok(first) = u.chunks.recv() else {
         return Ok(());
     };
@@ -305,9 +314,14 @@ fn play(u: &Utterance) -> Result<(), String> {
     let res = match child.stdin.take() {
         Some(mut stdin) => iter::once(first)
             .chain(u.chunks.iter())
-            .try_for_each(|chunk| {
+            .enumerate()
+            .try_for_each(|(i, chunk)| {
                 let bytes: Vec<u8> = chunk.iter().flat_map(|s| s.to_le_bytes()).collect();
-                stdin.write_all(&bytes).map_err(|e| e.to_string())
+                stdin.write_all(&bytes).map_err(|e| e.to_string())?;
+                if i == 0 {
+                    trace.log("reply handed to pw-play");
+                }
+                Ok(())
             }),
         None => Err("no stdin".into()),
     };
