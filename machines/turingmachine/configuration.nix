@@ -64,15 +64,13 @@
   #services.tlp.enable = true;
   #services.tlp.settings."PCIE_ASPM_ON_BAT" = "powersupersave";
 
-  # For the future: enable lc3
+  # LE Audio (BAP/LC3) needs the experimental ISO socket support.
+  # ControllerMode stays "dual": Beats Flex is BR/EDR only.
   # https://gitlab.freedesktop.org/pipewire/pipewire/-/wikis/LE-Audio-+-LC3-support
-  #hardware.bluetooth.settings = {
-  #  General = {
-  #    ControllerMode = "le";
-  #    Experimental = true;
-  #    KernelExperimental = true;
-  #  };
-  #};
+  hardware.bluetooth.settings.General = {
+    Experimental = true;
+    KernelExperimental = true;
+  };
 
   #environment.sessionVariables.KWIN_DRM_ALLOW_INTEL_COLORSPACE = "1";
   #services.displayManager.environment.KWIN_DRM_ALLOW_INTEL_COLORSPACE = "1";
