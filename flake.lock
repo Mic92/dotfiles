@@ -281,11 +281,11 @@
     "flake-registry": {
       "flake": false,
       "locked": {
-        "lastModified": 1795549652,
+        "lastModified": 1795805613,
         "narHash": "sha256-o5sDxCJXmzg7gtlcvxr6DksnU1sXCR9deddT419pvm8=",
         "owner": "NixOS",
         "repo": "flake-registry",
-        "rev": "d9587be99cd77cdaa1942a15e9386fe44aa14c1e",
+        "rev": "0cf23bb0dd27be8fbdc859dc75b93eb09fe0ff94",
         "type": "github"
       },
       "original": {
