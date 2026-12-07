@@ -524,17 +524,14 @@
         "herdr": [],
         "nixpkgs": [
           "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
         ]
       },
       "locked": {
-        "lastModified": 1795229027,
-        "narHash": "sha256-bGQ6b0A2tUo2nV3quE3vPC+kZ0jd7dO1lVEgwGRZP8k=",
+        "lastModified": 1796115729,
+        "narHash": "sha256-i9MsYCk0xJ0xD3QhGz0ssCRnarLtzEuI2z1DqrdqvSc=",
         "owner": "Mic92",
         "repo": "herdr-eternal",
-        "rev": "4b02f04a29a67388a8369e225f7a1db8aed7b8a6",
+        "rev": "354648ce3571807f792dc1bb9ffb5bd60271dd9c",
         "type": "github"
       },
       "original": {
