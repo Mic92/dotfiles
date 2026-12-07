@@ -311,17 +311,15 @@ fn play(u: &Utterance, trace: Trace) -> Result<(), String> {
         .stdin(Stdio::piped())
         .spawn()
         .map_err(|e| e.to_string())?;
+    // Not after the first write: that blocks on the pipe until most of the
+    // sentence has been played.
+    trace.log("pw-play started");
     let res = match child.stdin.take() {
         Some(mut stdin) => iter::once(first)
             .chain(u.chunks.iter())
-            .enumerate()
-            .try_for_each(|(i, chunk)| {
+            .try_for_each(|chunk| {
                 let bytes: Vec<u8> = chunk.iter().flat_map(|s| s.to_le_bytes()).collect();
-                stdin.write_all(&bytes).map_err(|e| e.to_string())?;
-                if i == 0 {
-                    trace.log("reply handed to pw-play");
-                }
-                Ok(())
+                stdin.write_all(&bytes).map_err(|e| e.to_string())
             }),
         None => Err("no stdin".into()),
     };
