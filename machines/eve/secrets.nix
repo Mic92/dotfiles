@@ -207,6 +207,8 @@ in
       mastodon-hnbot.password = kinds.external { };
       #   password of the admin of grafana
       grafana.admin-password = kinds.external { };
+      #   license key of the MaxMind account that downloads GeoLite2
+      geoipupdate.license-key = kinds.external { };
       #   signing key of cache.thalheim.io
       harmonia-dev.sign-key-0 = kinds.external { };
       #   private key (PEM), webhook secret and OAuth client secret of the
