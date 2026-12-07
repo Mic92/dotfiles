@@ -901,16 +901,13 @@
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
         ]
       },
       "locked": {
-        "lastModified": 1795611630,
-        "narHash": "sha256-hw7wBuZYSXKo8wM5BgLuvTFSsUUCzi6MuXloMLwsWTU=",
+        "lastModified": 1796279545,
+        "narHash": "sha256-KapD+CB0ot7jPfP1W6IwdEYjGKacsDql4JA1KuJmvWQ=",
         "ref": "main",
-        "rev": "57b1bc4631404342419156005eb9ca2fd5b02553",
+        "rev": "21b4bfd2c669e576d98c4ebe7587671d1c4c59fc",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/Mic92/nixbot"
