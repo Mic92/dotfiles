@@ -44,7 +44,8 @@ in
       PartOf = [ "graphical-session.target" ];
     };
     Service = {
-      ExecStart = "${packages.voice-assistant}/bin/voice-assistant";
+      # The journal shows where the time between a command and its reply goes.
+      ExecStart = "${packages.voice-assistant}/bin/voice-assistant --verbose";
       Environment = [ path ];
       Restart = "on-failure";
       RestartSec = 5;

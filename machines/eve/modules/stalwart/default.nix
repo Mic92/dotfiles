@@ -43,7 +43,7 @@ in
 {
   services.stalwart = {
     enable = true;
-    package = pkgs.stalwart_1_0;
+    package = pkgs.stalwart_1;
     stateVersion = "26.05";
     url = "https://jmap.thalheim.io";
     # Also accepted as `user%admin` master login for any account.

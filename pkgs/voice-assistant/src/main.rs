@@ -11,6 +11,7 @@ mod phonetic;
 mod replay;
 mod rescore;
 mod store;
+mod trace;
 mod tts;
 mod wakelog;
 mod wakeword;
@@ -66,6 +67,7 @@ fn usage() -> ! {
          \x20                      [--intent-model DIR] [--threads N] [--sounds DIR] [--tts-model DIR]\n\
          \x20                      [--voice NAME] [--speed X] [--no-tts] [--verbose] [--stdin]\n\
          \x20                      [--debug-dir DIR] [--say TEXT] [--replay] [--parse TEXT|-]\n\
+         --verbose logs each stage of a command with a timestamp.\n\
          --say speaks TEXT with the configured voice and exits.\n\
          --parse shows how TEXT (or each stdin line for -) is understood and exits.\n\
          --replay re-checks every logged utterance against the current build.\n\
@@ -179,7 +181,7 @@ struct Assistant {
     wakelog: wakelog::WakeLog,
     /// Last seconds of audio, for the wake word log and --debug-dir.
     history: VecDeque<i16>,
-    started: Instant,
+    trace: trace::Trace,
     dumps: u32,
 }
 
@@ -213,9 +215,7 @@ impl Assistant {
     }
 
     fn log(&self, msg: &str) {
-        if self.cfg.verbose || self.cfg.stdin {
-            println!("{:8.2} {msg}", self.started.elapsed().as_secs_f32());
-        }
+        self.trace.log(msg);
     }
 
     fn reset_wake(&mut self) {
@@ -360,7 +360,12 @@ impl Assistant {
                         && audio.len() < GUESS_MAX_SECS * RATE
                     {
                         let (wake, audio) = (wake.clone(), audio.clone());
+                        let start = Instant::now();
                         let early = self.transcribe_command(&wake, &audio);
+                        self.log(&format!(
+                            "transcribed at the first pause in {:.2}s",
+                            start.elapsed().as_secs_f32()
+                        ));
                         if let State::Listening { guess, .. } = &mut self.state {
                             *guess = Some(early);
                         }
@@ -371,6 +376,7 @@ impl Assistant {
                     wake,
                     audio,
                     speech_frames,
+                    silent_frames,
                     guess,
                     ..
                 } = mem::replace(&mut self.state, State::Idle)
@@ -378,6 +384,10 @@ impl Assistant {
                     unreachable!()
                 };
                 if speech_frames >= MIN_SPEECH_FRAMES {
+                    self.log(&format!(
+                        "command ended after {} ms of silence",
+                        silent_frames * 32
+                    ));
                     if self.cfg.debug_dir.is_some() {
                         self.dump("command", &store::to_pcm(&audio));
                     }
@@ -803,7 +813,8 @@ fn connect() -> brain::Shared {
 fn main() {
     let cfg = parse_args();
     if let Some(text) = &cfg.say {
-        let tts = tts::Tts::new(cfg.tts_model.clone(), &cfg.voice, cfg.speed);
+        let trace = trace::Trace::new(cfg.verbose);
+        let tts = tts::Tts::new(cfg.tts_model.clone(), &cfg.voice, cfg.speed, trace);
         tts.say(text, false);
         while tts.speaking(Duration::ZERO) {
             thread::sleep(Duration::from_millis(50));
@@ -837,7 +848,8 @@ fn main() {
     let wake =
         wakeword::WakeWord::new(&cfg.wake_model, cfg.threshold, 5).unwrap_or_else(|e| die(e));
     let vad = asr::Vad::new(&cfg.vad_model).unwrap_or_else(|e| die(e));
-    let tts = tts::Tts::new(cfg.tts_model.clone(), &cfg.voice, cfg.speed);
+    let trace = trace::Trace::new(cfg.verbose || cfg.stdin);
+    let tts = tts::Tts::new(cfg.tts_model.clone(), &cfg.voice, cfg.speed, trace);
     let brain = connect();
     let classifier = classifier(&cfg.intent_model, &brain);
     let stdin = cfg.stdin;
@@ -857,7 +869,7 @@ fn main() {
         brain,
         brain_asked: false,
         history: VecDeque::new(),
-        started: Instant::now(),
+        trace,
         dumps: 0,
         wakelog: wakelog::WakeLog::new(if stdin { None } else { store::state_dir() }, threshold),
     };
