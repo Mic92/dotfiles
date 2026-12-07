@@ -378,17 +378,14 @@
         ],
         "nixpkgs": [
           "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
         ]
       },
       "locked": {
-        "lastModified": 1795694268,
-        "narHash": "sha256-5Y0UqbWBjflP9BTCVNI3Yab4BHw8YMOFXlM6Nhgz8Hg=",
+        "lastModified": 1796299357,
+        "narHash": "sha256-anMLVQ8FFXw6tsdSRh/ls2lOnt+LX8M5ZNnPzzgjqBY=",
         "owner": "Mic92",
         "repo": "flakelet-relay",
-        "rev": "9379eb4825960d829444ce34fceb2562ed543094",
+        "rev": "b35ae63746736199eed32a7e157f15ab0d8868ec",
         "type": "github"
       },
       "original": {
