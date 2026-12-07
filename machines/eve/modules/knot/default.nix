@@ -18,7 +18,10 @@ let
       @ IN NS ns1.thalheim.io.
     '';
 
-  dkim = config.clan.core.vars.generators.stalwart-dkim.files;
+  # The public keys are committed, because the zone is built with the
+  # system. A switch is refused when they differ from the keys in the bunker.
+  dkim = ../stalwart/dkim;
+  dkimDomains = import ../stalwart/dkim-domains.nix;
   txtChunks =
     s:
     lib.concatMapStringsSep " " (i: "\"${lib.substring (i * 250) 250 s}\"") (
@@ -26,9 +29,9 @@ let
     );
   dkimRecords =
     domain:
-    lib.optionalString (dkim ? "${domain}.rsa.txt") ''
-      202609r._domainkey IN TXT ${txtChunks dkim."${domain}.rsa.txt".value}
-      202609e._domainkey IN TXT ${txtChunks dkim."${domain}.ed25519.txt".value}
+    lib.optionalString (lib.elem domain dkimDomains) ''
+      202609r._domainkey IN TXT ${txtChunks (builtins.readFile (dkim + "/${domain}.rsa.txt"))}
+      202609e._domainkey IN TXT ${txtChunks (builtins.readFile (dkim + "/${domain}.ed25519.txt"))}
     '';
 
   zoneWithAcme =
@@ -50,11 +53,16 @@ in
   #  algorithm: hmac-sha256
   #  secret: 00000000000000000000000000000000000000000000
   #nix-shell -p knot-dns --run 'keymgr -t my_name hmac-sha256'
-  sops.secrets."knot-keys.conf".owner = "knot";
+  # Stored by hand in the secret bunker, see machines/eve/secrets.nix.
+  services.bunker-creds.files.knot-keys = {
+    credentials = [ "keys@knot" ];
+    owner = "knot";
+    restartUnits = [ "knot" ];
+  };
 
   services.knot = {
     enable = true;
-    keyFiles = [ config.sops.secrets."knot-keys.conf".path ];
+    keyFiles = [ config.services.bunker-creds.files.knot-keys.path ];
     settings = {
       server = {
         listen = [

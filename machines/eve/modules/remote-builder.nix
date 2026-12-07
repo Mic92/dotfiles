@@ -49,6 +49,9 @@
     #  ];
     #}
   ];
+  # The key is stored by hand in the secret bunker.
+  services.bunker-creds.files.tum-builder-ssh-key.credentials = [ "ssh-key@tum-builder" ];
+
   programs.ssh.extraConfig = ''
     # Detect dead TCP connections to remote builders so build-remote does not
     # hang forever holding all build slots when the network blips mid-transfer.
@@ -60,16 +63,16 @@
       User nix
       ProxyJump login-tum
       HostName jamie.dos.cit.tum.de
-      IdentityFile ${config.sops.secrets.ssh-tum-builder.path}
+      IdentityFile ${config.services.bunker-creds.files.tum-builder-ssh-key.path}
     Host eliza
       User nix
       ProxyJump login-tum
       HostName eliza.dos.cit.tum.de
-      IdentityFile ${config.sops.secrets.ssh-tum-builder.path}
+      IdentityFile ${config.services.bunker-creds.files.tum-builder-ssh-key.path}
     Host login-tum
       User tunnel
       HostName login.dse.in.tum.de
-      IdentityFile ${config.sops.secrets.ssh-tum-builder.path}
+      IdentityFile ${config.services.bunker-creds.files.tum-builder-ssh-key.path}
       # The jumphost only has a cluster-CA signed certificate on its ecdsa/rsa
       # host keys; the ed25519 key carries an ITO-signed certificate we do not
       # trust. Host blocks match the alias, so repeat the algorithm preference.

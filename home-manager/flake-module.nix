@@ -43,7 +43,6 @@ in
       declare -A profiles=(
         ["turingmachine"]="desktop"
         ["jacquardmachine"]="desktop"
-        ["bernie"]="bernie"
         ["web01"]="mic92"
         ["bld2"]="mic92"
         ["eve"]="eve"
@@ -112,7 +111,6 @@ in
       mic92 = homeManagerConfiguration { extraModules = [ { home.username = "mic92"; } ]; };
 
       eve = homeManagerConfiguration { extraModules = [ ./eve.nix ]; };
-      bernie = homeManagerConfiguration { extraModules = [ ./bernie.nix ]; };
     };
   };
 }

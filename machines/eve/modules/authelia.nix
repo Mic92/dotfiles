@@ -1,40 +1,27 @@
 {
   config,
   lib,
-  pkgs,
   self,
   ...
 }:
+let
+  # authelia is given the digest of a client secret. It reads it from a
+  # credential when it loads the configuration.
+  clientSecretHash =
+    client: "{{ secret `/run/credentials/authelia-main.service/oidc-client-secret.hash@${client}` }}";
+in
 {
   imports = [ self.nixosModules.authelia ];
-
-  # Separate generator from the shared `authelia` one so adding OIDC
-  # does not rotate its existing secrets.
-  clan.core.vars.generators.authelia-oidc = {
-    files.hmac-secret.owner = "authelia-main";
-    files.issuer-key.owner = "authelia-main";
-    runtimeInputs = with pkgs; [
-      coreutils
-      openssl
-    ];
-    script = ''
-      openssl rand 64 | openssl base64 -A | tr '+/' '-_' | tr -d '=' > "$out/hmac-secret"
-      openssl genrsa 4096 > "$out/issuer-key"
-    '';
-  };
 
   services.authelia.instances.main = {
     enable = true;
 
     secrets = {
-      oidcHmacSecretFile = config.clan.core.vars.generators.authelia-oidc.files.hmac-secret.path;
-      oidcIssuerPrivateKeyFile = config.clan.core.vars.generators.authelia-oidc.files.issuer-key.path;
+      oidcHmacSecretFile = "/run/bunker-creds.sock";
+      oidcIssuerPrivateKeyFile = "/run/bunker-creds.sock";
     };
 
-    environmentVariables = {
-      AUTHELIA_NOTIFIER_SMTP_PASSWORD_FILE =
-        config.clan.core.vars.generators.lldap-authelia.files.bind-password.path;
-    };
+    environmentVariables.AUTHELIA_NOTIFIER_SMTP_PASSWORD_FILE = "%d/ldap-bind-password";
 
     settings = {
       authentication_backend = {
@@ -102,7 +89,7 @@
         {
           client_id = "buildbot";
           client_name = "Buildbot";
-          client_secret = config.clan.core.vars.generators.buildbot-oidc.files.client-secret-hash.value;
+          client_secret = clientSecretHash "nixbot";
           redirect_uris = [
             "https://nixbot.thalheim.io/auth/oidc/callback"
             # Legacy domain, kept until the buildbot.thalheim.io redirect is removed.
@@ -144,7 +131,7 @@
         {
           client_id = "synapse";
           client_name = "Matrix (Synapse)";
-          client_secret = config.clan.core.vars.generators.synapse-oidc.files.client-secret-hash.value;
+          client_secret = clientSecretHash "matrix-synapse";
           redirect_uris = [ "https://matrix.thalheim.io/_synapse/client/oidc/callback" ];
           scopes = [
             "openid"
@@ -156,7 +143,7 @@
         {
           client_id = "punchcard";
           client_name = "Punchcard";
-          client_secret = config.clan.core.vars.generators.punchcard-oidc.files.client-secret-hash.value;
+          client_secret = clientSecretHash "punchcard";
           redirect_uris = [ "https://punchcard.thalheim.io/callback" ];
           scopes = [
             "openid"

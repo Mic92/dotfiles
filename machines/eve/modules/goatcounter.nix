@@ -12,7 +12,7 @@
     serviceConfig = {
       Restart = "on-failure";
       RestartSec = "2s";
-      EnvironmentFile = [ config.clan.core.vars.generators.goatcounter-smtp.files.env.path ];
+      EnvironmentFile = [ config.services.bunker-creds.files.goatcounter-env.path ];
       ExecStart = ''
         ${self.packages.${pkgs.stdenv.hostPlatform.system}.goatcounter}/bin/goatcounter \
           serve \
@@ -26,22 +26,14 @@
     };
   };
 
-  clan.core.vars.generators.goatcounter-smtp = {
-    files.password = { };
-    files.env = { };
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.openssl
-    ];
-    script = ''
-      openssl rand -hex 24 > "$out/password"
-      printf 'SMTP_PASSWORD=%s' "$(cat "$out/password")" > "$out/env"
-    '';
+  services.bunker-creds.files.goatcounter-env = {
+    credentials = [ "env@goatcounter" ];
+    restartUnits = [ "goatcounter" ];
   };
 
   services.lldap.ensureUsers.goatcounter = {
     email = "goatcounter@thalheim.io";
-    passwordFile = config.clan.core.vars.generators.goatcounter-smtp.files.password.path;
+    passwordFile = "/run/credentials/lldap-ensure.service/password@goatcounter";
     groups = [ "mail" ];
   };
 

@@ -66,7 +66,7 @@ in
           idp_name = "Authelia";
           issuer = "https://auth.thalheim.io";
           client_id = "synapse";
-          client_secret_path = config.clan.core.vars.generators.synapse-oidc.files.client-secret.path;
+          client_secret_path = "/run/credentials/matrix-synapse.service/oidc-client-secret";
           scopes = [
             "openid"
             "profile"
@@ -84,40 +84,19 @@ in
     };
   };
 
-  # OIDC client for Authelia: Synapse gets the plaintext secret,
-  # Authelia gets the pbkdf2 digest (see authelia.nix).
-  clan.core.vars.generators.synapse-oidc = {
-    files.client-secret.owner = "matrix-synapse";
-    files.client-secret-hash.secret = false;
-    runtimeInputs = with pkgs; [
-      coreutils
-      openssl
-      authelia
-      gnused
+  # livekit and lk-jwt-service load the same file under a credential name
+  # that their modules choose.
+  services.bunker-creds.files.livekit-keys = {
+    credentials = [ "keys@livekit" ];
+    restartUnits = [
+      "livekit"
+      "lk-jwt-service"
     ];
-    script = ''
-      openssl rand -hex 32 | tr -d '\n' > "$out/client-secret"
-      authelia crypto hash generate pbkdf2 --variant sha512 \
-        --password "$(cat "$out/client-secret")" |
-        sed 's/^Digest: //' > "$out/client-secret-hash"
-    '';
-  };
-
-  # MatrixRTC backend for Element Call
-  clan.core.vars.generators.matrix-livekit = {
-    files."livekit-keys" = { };
-    runtimeInputs = [
-      pkgs.livekit
-      pkgs.gawk
-    ];
-    script = ''
-      livekit-server generate-keys | awk '/API Secret/{print "lk-jwt-service: " $3}' > $out/livekit-keys
-    '';
   };
 
   services.livekit = {
     enable = true;
-    keyFile = config.clan.core.vars.generators.matrix-livekit.files."livekit-keys".path;
+    keyFile = config.services.bunker-creds.files.livekit-keys.path;
     openFirewall = true;
     settings.rtc.use_external_ip = true;
   };
@@ -125,7 +104,7 @@ in
   services.lk-jwt-service = {
     enable = true;
     livekitUrl = "wss://${nginx-vhost}/livekit/sfu";
-    keyFile = config.clan.core.vars.generators.matrix-livekit.files."livekit-keys".path;
+    keyFile = config.services.bunker-creds.files.livekit-keys.path;
     port = 8090;
   };
   # required since lk-jwt-service 0.9; restricts room creation to our users

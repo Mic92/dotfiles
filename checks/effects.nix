@@ -187,7 +187,7 @@ in
           extraSecrets.step-ca = "step-ca";
         }
         ''
-          cert=vars/per-machine/eve/step-intermediate-cert/intermediate.crt/value
+          cert=machines/eve/modules/step-ca/intermediate.crt
           if openssl x509 -checkend $((90 * 24 * 3600)) -noout -in "$cert"; then
             echo "intermediate certificate valid for more than 90 days"
             exit 0

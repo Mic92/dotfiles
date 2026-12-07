@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 {
   services.photoprism = {
     enable = true;
@@ -13,7 +13,7 @@
     settings.PHOTOPRISM_SPONSOR = "true";
     settings.PHOTOPRISM_SITE_URL = "https://photoprism.thalheim.io";
     originalsPath = "/zdata/photos";
-    passwordFile = config.sops.secrets.photoprism.path;
+    passwordFile = "/run/bunker-creds.sock";
   };
   systemd.services.photoprism.serviceConfig.ReadWritePaths = "/zdata/photos";
 

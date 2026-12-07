@@ -1,5 +1,6 @@
 {
   self,
+  lib,
   pkgs,
   config,
   ...
@@ -19,7 +20,7 @@
     self.inputs.srvos.darwinModules.mixins-telegraf
     self.inputs.srvos.darwinModules.mixins-terminfo
     self.inputs.srvos.darwinModules.mixins-nix-experimental
-    self.inputs.sops-nix.darwinModules.sops
+    ../../darwinModules/bunker.nix
     ../../darwinModules/app-store
     ../../darwinModules/nix-casks.nix
     ../../darwinModules/nix-daemon.nix
@@ -52,7 +53,9 @@
 
   fonts.packages = [ pkgs.nerd-fonts.fira-code ];
 
-  sops.age.keyFile = "/Library/Application Support/sops-nix/age-key.txt";
+  # clan still declares the secrets that it finds in sops/ for this
+  # machine. Nothing reads them anymore.
+  sops.secrets = lib.mkForce { };
 
   # fix vim repeat key
   system.defaults.NSGlobalDomain.ApplePressAndHoldEnabled = false;

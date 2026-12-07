@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   self,
   ...
 }:
@@ -33,54 +32,21 @@ in
     self.inputs.tack.nixosModules.default
   ];
 
-  clan.core.vars.generators.bluesky-pds = {
-    files.env = { };
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.openssl
-      pkgs.unixtools.xxd
-    ];
-    script = ''
-      {
-        echo "PDS_JWT_SECRET=$(openssl rand -hex 16)"
-        echo "PDS_ADMIN_PASSWORD=$(openssl rand -hex 16)"
-        echo "PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX=$(
-          openssl ecparam -name secp256k1 -genkey -noout -outform DER |
-            tail -c +8 | head -c 32 | xxd -p -c 32
-        )"
-      } > "$out/env"
-    '';
-  };
-
-  # Losing this key makes the knot's sealed signing key unreadable.
-  clan.core.vars.generators.tangled-knot = {
-    files.env = { };
-    runtimeInputs = [ pkgs.openssl ];
-    script = ''
-      printf 'KNOT_MASTER_KEY=%s\n' "$(openssl rand -base64 32)" > "$out/env"
-    '';
-  };
-
-  # Shared between tack and nixbot, which tack drives as its Buildkite.
-  clan.core.vars.generators.tangled-nixbot = {
-    files.api-token = { };
-    files.webhook-secret = { };
-    files.tack-env = { };
-    runtimeInputs = [ pkgs.openssl ];
-    script = ''
-      openssl rand -hex 32 | tr -d '\n' > "$out/api-token"
-      openssl rand -hex 32 | tr -d '\n' > "$out/webhook-secret"
-      {
-        echo "TACK_BUILDKITE_TOKEN=$(cat "$out/api-token")"
-        echo "TACK_BUILDKITE_WEBHOOK_SECRET=$(cat "$out/webhook-secret")"
-      } > "$out/tack-env"
-    '';
+  services.bunker-creds.files = {
+    bluesky-pds-env = {
+      credentials = [ "env@bluesky-pds" ];
+      restartUnits = [ "bluesky-pds" ];
+    };
+    tangled-knot-env = {
+      credentials = [ "env@tangled-knot" ];
+      restartUnits = [ "knot-rs" ];
+    };
   };
 
   services.bluesky-pds = {
     enable = true;
     pdsadmin.enable = true;
-    environmentFiles = [ config.clan.core.vars.generators.bluesky-pds.files.env.path ];
+    environmentFiles = [ config.services.bunker-creds.files.bluesky-pds-env.path ];
     settings = {
       PDS_PORT = pdsPort;
       PDS_HOSTNAME = "pds.thalheim.io";
@@ -93,7 +59,7 @@ in
     # "knot" and /var/lib/knot belong to knot-dns on this host.
     user = "tangled-knot";
     stateDir = "/var/lib/tangled-knot";
-    environmentFile = config.clan.core.vars.generators.tangled-knot.files.env.path;
+    environmentFile = config.services.bunker-creds.files.tangled-knot-env.path;
     settings = {
       server = {
         hostname = "knot.thalheim.io";
@@ -120,11 +86,15 @@ in
     listenAddr = tackAddr;
     inherit ownerDid;
     contactEmail = "joerg@thalheim.io";
-    environmentFile = config.clan.core.vars.generators.tangled-nixbot.files.tack-env.path;
+    environmentFile = config.services.bunker-creds.files.tack-env.path;
     buildkite = {
       org = "nixbot";
       webhookMode = "signature";
     };
+  };
+  services.bunker-creds.files.tack-env = lib.mkIf (ownerDid != null) {
+    credentials = [ "tack-env@nixbot" ];
+    restartUnits = [ "tack" ];
   };
   systemd.services.tack.environment.TACK_BUILDKITE_API_URL = "https://nixbot.thalheim.io/buildkite";
 

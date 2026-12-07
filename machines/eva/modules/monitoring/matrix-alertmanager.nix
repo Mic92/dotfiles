@@ -1,13 +1,6 @@
 { config, pkgs, ... }:
 {
-  clan.core.vars.generators.matrix-hook = {
-    files.env = { };
-    prompts.token.description = "Matrix access token for @nixos-wiki-alert-bot:thalheim.io";
-    prompts.token.type = "hidden";
-    script = ''
-      printf "MX_TOKEN=%s" "$(cat "$prompts"/token)" > "$out"/env
-    '';
-  };
+  services.bunker-creds.files.matrix-hook-env.restartUnits = [ "matrix-hook" ];
 
   systemd.services.matrix-hook = {
     description = "Matrix Hook";
@@ -23,7 +16,7 @@
     };
     serviceConfig = {
       EnvironmentFile = [
-        config.clan.core.vars.generators.matrix-hook.files.env.path
+        config.services.bunker-creds.files.matrix-hook-env.path
       ];
       Type = "simple";
       ExecStart = "${pkgs.matrix-hook}/bin/matrix-hook";

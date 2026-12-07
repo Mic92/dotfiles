@@ -10,12 +10,7 @@
 # NOTE: both machines must share the same lldap key_seed, otherwise the
 # replicated password hashes are unusable here.
 { pkgs, config, ... }:
-let
-  syncKey = config.clan.core.vars.generators.lldap-sync;
-in
 {
-  imports = [ ./sync-key.nix ];
-
   # Database and role are created by the lldap module (database.createLocally).
   systemd.services.lldap-sync = {
     after = [
@@ -34,7 +29,7 @@ in
       config.services.postgresql.package
     ];
     script = ''
-      ssh -i ${syncKey.files.ssh-private-key.path} \
+      ssh -i "$CREDENTIALS_DIRECTORY/key" \
           -o StrictHostKeyChecking=accept-new \
           lldap-sync@eve.r \
         | psql -v ON_ERROR_STOP=1 --single-transaction -d lldap

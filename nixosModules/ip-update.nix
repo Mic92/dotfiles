@@ -2,10 +2,11 @@
   pkgs,
   config,
   lib,
+  fleet,
   ...
 }:
 let
-  hasIPUpdateKey = config.sops.secrets ? "${config.clan.core.settings.machine.name}-ip-update-key";
+  hasIPUpdateKey = lib.elem config.networking.hostName (fleet.withTag "ip-update");
 in
 {
   systemd.timers.ip-update = lib.mkIf hasIPUpdateKey {
@@ -40,9 +41,7 @@ in
           echo "update add ${config.networking.hostName}.thalheim.io. 600 AAAA $ip6"
         fi
         echo "send"
-      ) | nsupdate -k ${
-        config.sops.secrets."${config.clan.core.settings.machine.name}-ip-update-key".path
-      } -v
+      ) | nsupdate -k "$CREDENTIALS_DIRECTORY/key" -v
     '';
     serviceConfig.Type = "oneshot";
     serviceConfig.Restart = "on-failure";

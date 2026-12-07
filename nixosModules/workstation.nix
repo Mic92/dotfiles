@@ -116,8 +116,8 @@
 
   # User management
   users.mutableUsers = false;
-  users.users.joerg.hashedPasswordFile =
-    config.clan.core.vars.generators.user-password-root.files.user-password-hash.path;
+  # joerg logs in with the password of root, see ./root-password.nix.
+  users.users.joerg.hashedPasswordFile = config.users.users.root.hashedPasswordFile;
 
   # Network
   networking.networkmanager.enable = lib.mkDefault true;

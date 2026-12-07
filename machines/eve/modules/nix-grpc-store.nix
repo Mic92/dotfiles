@@ -1,5 +1,4 @@
 {
-  config,
   self,
   pkgs,
   ...
@@ -7,8 +6,8 @@
 let
   # Trust client certs issued by step-ca's OIDC provisioner (see step-ca/default.nix).
   stepCaBundle = pkgs.writeText "step-ca-bundle.pem" ''
-    ${config.clan.core.vars.generators.step-ca.files."ca.crt".value}
-    ${config.clan.core.vars.generators.step-intermediate-cert.files."intermediate.crt".value}
+    ${builtins.readFile ./step-ca/ca.crt}
+    ${builtins.readFile ./step-ca/intermediate.crt}
   '';
 in
 {

@@ -84,7 +84,10 @@
     # RFC2136_TSIG_ALGORITHM=hmac-sha256.
     # RFC2136_TSIG_KEY=acme
     # RFC2136_TSIG_SECRET="00000000000000000000000000000000000000000000"
-    sops.secrets.lego-knot-credentials.owner = "acme";
+    services.bunker-creds.files.acme-rfc2136-env = {
+      credentials = [ "rfc2136-env@acme" ];
+      owner = "acme";
+    };
 
     security.acme.certs =
       let
@@ -109,7 +112,7 @@
               "handi-work.co.uk"
               "*.handi-work.co.uk"
             ];
-            environmentFile = config.sops.secrets.lego-knot-credentials.path;
+            environmentFile = config.services.bunker-creds.files.acme-rfc2136-env.path;
           };
       in
       {
