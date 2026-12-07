@@ -878,17 +878,14 @@
         ],
         "nixpkgs": [
           "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
         ]
       },
       "locked": {
-        "lastModified": 1787652563,
-        "narHash": "sha256-ec73Anjp5QDIid2Z/iNC9jaGRqO9aLtYOJOo95dd5YU=",
+        "lastModified": 1796119815,
+        "narHash": "sha256-4uCniGOWgJFEOEH0dbLxse+bDMNLMppK308tQCkj3fU=",
         "owner": "Mic92",
         "repo": "nix-tree-rs",
-        "rev": "9654bd185c7043c60ae999b4d3a9b038e85b111b",
+        "rev": "c9d66e13de0621b7dd8372736199be3df1ad45c2",
         "type": "github"
       },
       "original": {
