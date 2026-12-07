@@ -421,17 +421,14 @@
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
         ]
       },
       "locked": {
-        "lastModified": 1794580268,
-        "narHash": "sha256-doPcv3ZX5xY+cyLompLIs6z2YMvQKTFQVCwM6ajgsu0=",
+        "lastModified": 1796120922,
+        "narHash": "sha256-5/1gnc7Faf9B7UckCjCYu3hdgg0adC3/1y7LRhVBkiw=",
         "owner": "numtide",
         "repo": "freelancer-toolbox",
-        "rev": "40702a7db33606d71c85c997f06201ad86412946",
+        "rev": "8e94f257bdd7c2d872981f514ae10d9b1915c5fc",
         "type": "github"
       },
       "original": {
