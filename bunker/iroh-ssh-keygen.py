@@ -1,5 +1,6 @@
 import base64
 import sys
+from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -22,7 +23,5 @@ private = key.private_bytes(
 public = key.public_key().public_bytes(
     serialization.Encoding.Raw, serialization.PublicFormat.Raw
 )
-with open(sys.argv[1], "w") as f:
-    f.write(z32_encode(private))
-with open(sys.argv[2], "w") as f:
-    f.write(z32_encode(public))
+Path(sys.argv[1]).write_text(z32_encode(private))
+Path(sys.argv[2]).write_text(z32_encode(public))

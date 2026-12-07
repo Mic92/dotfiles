@@ -12,7 +12,6 @@ in
 {
   imports = [ tribuchet.nixosModules.default ];
 
-
   # The hub reads <configDir>/ca/{hub.crt,hub.key,ca.crt}. The secret bunker
   # generates them, see machines/eve/certificates.nix.
   services.bunker-creds.files = {
