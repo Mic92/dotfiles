@@ -55,6 +55,10 @@ in
   # generation. The host keeps the user, PostgreSQL, nginx, secrets and
   # tmpfiles below; secret paths map to systemd credential IDs referenced by
   # the raw nixbot config.
+  # bunker-creds extends the unit with a drop-in. The default PATH in it
+  # would replace the one of the flakelet unit, which has git and openssl.
+  systemd.services.nixbot.enableDefaultPath = false;
+
   services.flakelets = {
     enable = true;
     services.nixbot = {
