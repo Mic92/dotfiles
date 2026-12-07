@@ -245,11 +245,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795049038,
-        "narHash": "sha256-69o4ZoimavaoLWn4Ka0tYzdYeBNwly15QH0Qax6SKR0=",
+        "lastModified": 1796269127,
+        "narHash": "sha256-JeO5uaXd2K+BIe/QjkAy0xWZhv0Dw4OFHO81xFgvssE=",
         "owner": "Mic92",
         "repo": "flake-fmt",
-        "rev": "a4bb9e41523eab70caaf197caac7336f7b52a502",
+        "rev": "997932b3fca13f553ccaa22722c9613e253aa239",
         "type": "github"
       },
       "original": {
