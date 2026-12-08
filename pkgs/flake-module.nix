@@ -67,7 +67,9 @@ in
       kagi-search = micsSkills.kagi-search;
     };
     # Installs and deploys the machines of this repository
-    ship = pkgs.callPackage ./ship { };
+    ship = pkgs.callPackage ./ship {
+      inherit (inputs'.secret-bunker-iroh) secret-bunker-iroh;
+    };
   }
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
     alertmanager-bar = pkgs.callPackage ./alertmanager-bar { };

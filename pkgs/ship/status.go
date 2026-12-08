@@ -11,21 +11,41 @@ import (
 	"strings"
 )
 
-// Needs returns, per host, the secrets that its units load.
-func (r *Repo) Needs() (map[string][]string, error) {
-	out, err := r.run("nix", "build", "--no-link", "--print-out-paths", ".#bunker-needs")
+// compare returns, per host, the secrets that its units load, and what
+// the bunker lacks of the secrets of this repository.
+func (r *Repo) compare() (map[string][]string, applyReport, error) {
+	var report applyReport
+
+	// The outline has no scripts. With them, the packages of all
+	// generators are evaluated, which takes several seconds.
+	out, err := r.run("nix", "build", "--no-link", "--print-out-paths", ".#bunker-needs", ".#bunker-outline")
 	if err != nil {
-		return nil, err
+		return nil, report, err
 	}
 
-	content, err := os.ReadFile(strings.TrimSpace(string(out)))
+	paths := strings.Fields(string(out))
+	if len(paths) != 2 {
+		return nil, report, fmt.Errorf("nix build: expected two paths, got %q", out)
+	}
+
+	content, err := os.ReadFile(paths[0])
 	if err != nil {
-		return nil, err
+		return nil, report, err
 	}
 
 	var needs map[string][]string
+	if err := json.Unmarshal(content, &needs); err != nil {
+		return nil, report, err
+	}
 
-	return needs, json.Unmarshal(content, &needs)
+	cli, err := r.cli()
+	if err != nil {
+		return nil, report, err
+	}
+
+	report, err = runApply(r, cli, "apply", "--file", paths[1], "--no-prompt", "--json", "--dry-run")
+
+	return needs, report, err
 }
 
 // applyReport is what `apply --json` prints. After a dry run, Generated
@@ -46,11 +66,15 @@ type applyReport struct {
 // apply runs `apply` of the flake. A run that could not do everything
 // still prints its report, so only a run without one is an error.
 func (r *Repo) apply(args ...string) (applyReport, error) {
+	return runApply(r, "nix", append([]string{"run", ".#bunker-apply", "--", "--no-prompt", "--json"}, args...)...)
+}
+
+func runApply(r *Repo, name string, args ...string) (applyReport, error) {
 	var report applyReport
 
 	var stdout, stderr bytes.Buffer
 
-	cmd := command("nix", append([]string{"run", ".#bunker-apply", "--", "--no-prompt", "--json"}, args...)...)
+	cmd := command(name, args...)
 	cmd.Dir = r.dir
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 
@@ -120,11 +144,7 @@ func statuses(r *Repo, hosts []Host) ([]hostStatus, error) {
 
 	err := step("Comparing the bunker with the secrets of this repository", func() error {
 		var err error
-		if needs, err = r.Needs(); err != nil {
-			return err
-		}
-
-		report, err = r.apply("--dry-run")
+		needs, report, err = r.compare()
 
 		return err
 	})

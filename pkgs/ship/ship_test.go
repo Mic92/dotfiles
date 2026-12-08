@@ -3,6 +3,7 @@ package main
 import (
 	"archive/tar"
 	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
@@ -180,13 +181,126 @@ func TestSelect(t *testing.T) {
 	}
 }
 
-func TestRebuildArgs(t *testing.T) {
+func flakeWithInput(t *testing.T, locked string) flakeSource {
+	t.Helper()
+
+	var flake flakeSource
+	metadata := `{"path": "/nix/store/x-source", "locks": {"nodes": {"input": {"locked": ` + locked + `}, "root": {}}}}`
+	if err := json.Unmarshal([]byte(metadata), &flake); err != nil {
+		t.Fatal(err)
+	}
+
+	return flake
+}
+
+func joinSteps(steps [][]string) string {
+	lines := make([]string, len(steps))
+	for i, step := range steps {
+		lines[i] = strings.Join(step, " ")
+	}
+
+	return strings.Join(lines, "\n")
+}
+
+func TestBuildSteps(t *testing.T) {
+	t.Setenv(sshOptions, "")
+
+	const (
+		attr        = "nixosConfigurations.eva.config.system.build.toplevel"
+		build       = "nix build --no-link --print-out-paths "
+		remoteBuild = "ssh root@eve.i " + build + "/nix/store/x-source#" + attr
+		archive     = "nix flake archive --to ssh-ng://root@eve.i .\n" + remoteBuild
+	)
+	fetchable := flakeWithInput(t, `{"type": "github"}`)
+	local := flakeWithInput(t, `{"type": "git", "url": "file:///home/me/x"}`)
+	for _, c := range []struct {
+		deploy Deploy
+		flake  flakeSource
+		want   string
+	}{
+		{Deploy{}, fetchable, build + ".#" + attr},
+		{
+			Deploy{BuildOn: "root@eve.i"},
+			fetchable,
+			build + "--store ssh-ng://root@eve.i --eval-store auto .#" + attr,
+		},
+		{
+			Deploy{BuildOn: "root@eve.i", Store: "grpc://eve:1"},
+			fetchable,
+			build + "--store grpc://eve:1 --eval-store auto .#" + attr,
+		},
+		{
+			Deploy{BuildOn: "root@eve.i", Send: sendFlake, Store: "grpc://eve:1"},
+			fetchable,
+			"nix copy --no-check-sigs --to grpc://eve:1 /nix/store/x-source\n" + remoteBuild,
+		},
+		{Deploy{BuildOn: "root@eve.i", Send: sendFlake}, local, archive},
+		{Deploy{BuildOn: "root@eve.i", Send: sendArchive}, fetchable, archive},
+	} {
+		got := joinSteps(buildSteps(Host{Name: "eva", Deploy: c.deploy}, c.flake))
+		if got != c.want {
+			t.Errorf("%+v:\n%s\nwant\n%s", c.deploy, got, c.want)
+		}
+	}
+}
+
+func TestDeployCheck(t *testing.T) {
 	t.Parallel()
 
-	host := Host{Name: "eva", Deploy: Deploy{Target: "root@eva.i", BuildOn: "root@eve.i"}}
-	got := strings.Join(rebuildArgs(host, "boot"), " ")
-	if got != "boot --flake .#eva --target-host root@eva.i --build-host root@eve.i" {
+	for _, c := range []struct {
+		deploy Deploy
+		ok     bool
+	}{
+		{Deploy{}, true},
+		{Deploy{BuildOn: "root@eve.i", Send: sendArchive, Store: "grpc://eve:1"}, true},
+		{Deploy{BuildOn: "root@eve.i", Send: "rsync"}, false},
+		{Deploy{Send: sendFlake}, false},
+		{Deploy{Store: "grpc://eve:1"}, false},
+		{Deploy{ForwardAgent: true}, false},
+	} {
+		if err := c.deploy.check(); (err == nil) != c.ok {
+			t.Errorf("%+v: %v", c.deploy, err)
+		}
+	}
+}
+
+func TestActivateSteps(t *testing.T) {
+	t.Setenv(sshOptions, "-p 22")
+
+	const (
+		system   = "/nix/store/s"
+		send     = "nix copy --no-check-sigs --to ssh-ng://root@eva.i " + system + "\n"
+		activate = "ssh -p 22 root@eva.i " + system + "/sw/bin/nixos-rebuild boot --store-path " + system
+	)
+	for buildOn, want := range map[string]string{
+		"":           send + activate,
+		"root@eva.i": activate,
+		"root@eve.i": "ssh -p 22 root@eve.i " + send + activate,
+	} {
+		host := Host{Name: "eva", Deploy: Deploy{Target: "root@eva.i", BuildOn: buildOn}}
+		if got := joinSteps(activateSteps(host, "boot", system)); got != want {
+			t.Errorf("built on %q:\n%s\nwant\n%s", buildOn, got, want)
+		}
+	}
+
+	forwarding := Host{Name: "eva", Deploy: Deploy{Target: "root@eva.i", BuildOn: "root@eve.i", ForwardAgent: true}}
+	if got := activateSteps(forwarding, "boot", system)[0]; strings.Join(got[:5], " ") != "ssh -p 22 -A root@eve.i" {
 		t.Error(got)
+	}
+}
+
+func TestHostMachines(t *testing.T) {
+	t.Parallel()
+
+	for buildOn, want := range map[string]string{
+		"":           "root@eva.i",
+		"root@eva.i": "root@eva.i",
+		"root@eve.i": "root@eve.i root@eva.i",
+	} {
+		host := Host{Deploy: Deploy{Target: "root@eva.i", BuildOn: buildOn}}
+		if got := strings.Join(host.machines(), " "); got != want {
+			t.Errorf("built on %q: %s", buildOn, got)
+		}
 	}
 }
 
@@ -240,33 +354,30 @@ func TestHostsReadsDarwinHosts(t *testing.T) {
 	}
 }
 
-func TestDarwinSwitchCopiesAndActivates(t *testing.T) {
-	t.Setenv("NIX_SSHOPTS", "-p 2222")
+func TestDarwinIsBuiltHereAndActivatedByItsSystem(t *testing.T) {
+	t.Setenv(sshOptions, "-p 2222")
 
 	const system = "/nix/store/abc-darwin-system"
-	steps := darwinSwitch("root@evo.r", system)
-	got := make([]string, 0, len(steps))
-	for _, step := range steps {
-		got = append(got, strings.Join(step, " "))
-	}
-	want := []string{
-		"nix copy --no-check-sigs --to ssh-ng://root@evo.r?remote-program=/run/current-system/sw/bin/nix-daemon " + system,
+	evo := Host{Name: "evo", Darwin: true, Deploy: Deploy{Target: "root@evo.r"}}
+	got := joinSteps(append(buildSteps(evo, flakeSource{}), activateSteps(evo, "switch", system)...))
+	want := "nix build --no-link --print-out-paths .#darwinConfigurations.evo.system\n" +
+		"nix copy --no-check-sigs --to ssh-ng://root@evo.r?remote-program=/run/current-system/sw/bin/nix-daemon " +
+		system + "\n" +
 		"ssh -p 2222 root@evo.r " + system + "/sw/bin/nix-env -p /nix/var/nix/profiles/system --set " + system +
-			" && " + system + "/activate",
-	}
-	if strings.Join(got, "\n") != strings.Join(want, "\n") {
-		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+		" && " + system + "/activate"
+	if got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
 }
 
 func TestUpdateRefusesOtherActionsOnDarwin(t *testing.T) {
 	t.Parallel()
 
-	err := checkActions([]Host{{Name: "eve"}, {Name: "evo", Darwin: true}}, "boot")
+	err := checkUpdate([]Host{{Name: "eve"}, {Name: "evo", Darwin: true}}, "boot")
 	if err == nil || !strings.Contains(err.Error(), "evo") {
 		t.Errorf("%v", err)
 	}
-	if err := checkActions([]Host{{Name: "evo", Darwin: true}}, "switch"); err != nil {
+	if err := checkUpdate([]Host{{Name: "evo", Darwin: true}}, "switch"); err != nil {
 		t.Error(err)
 	}
 }

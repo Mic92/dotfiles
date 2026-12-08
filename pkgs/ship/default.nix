@@ -5,8 +5,8 @@
   golangci-lint,
   gnutar,
   nixos-anywhere,
-  nixos-rebuild-ng,
   openssh,
+  secret-bunker-iroh,
 }:
 buildGoModule {
   pname = "ship";
@@ -20,7 +20,7 @@ buildGoModule {
       (lib.fileset.fileFilter (file: file.hasExt "go") ./.)
     ];
   };
-  vendorHash = "sha256-j7bdPm8GjZb6Jgxl6z8L29H8LBRmzpoih2BpyrCKXT0=";
+  vendorHash = "sha256-xrl4wmFT0sfL/AQ8lAPowWn+vdC5u+qPvTCWDGiTisE=";
 
   env.CGO_ENABLED = 0;
 
@@ -36,8 +36,8 @@ buildGoModule {
       lib.makeBinPath [
         gnutar
         nixos-anywhere
-        nixos-rebuild-ng
         openssh
+        secret-bunker-iroh
       ]
     }
   '';

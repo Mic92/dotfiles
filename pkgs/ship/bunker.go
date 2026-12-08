@@ -55,8 +55,13 @@ func (r *Repo) write(path, content string) error {
 	return err
 }
 
-// cli returns the secret-bunker-iroh program of the flake.
+// cli returns the secret-bunker-iroh program. The package of ship brings
+// it along, because asking the flake for it takes seconds.
 func (r *Repo) cli() (string, error) {
+	if path, err := exec.LookPath("secret-bunker-iroh"); err == nil {
+		return path, nil
+	}
+
 	out, err := r.run("nix", "build", "--no-link", "--print-out-paths", ".#bunker-cli")
 	if err != nil {
 		return "", err

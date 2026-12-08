@@ -8,7 +8,13 @@ rec {
   # `deploy` is read by the ship command, see pkgs/ship: `target` is the
   # ssh destination of the host, `buildOn` the machine that builds its
   # system instead of the one that runs the command, and `explicit` keeps
-  # a host out of a deploy that names no hosts.
+  # a host out of a deploy that names no hosts. `send` is what `buildOn`
+  # gets: the "derivations" evaluated here (the default), the "flake" to
+  # evaluate there, or the "archive" of the flake with all its inputs.
+  # `store` is the store that receives it when that is not
+  # ssh-ng://<buildOn>, such as a grpc:// one. `buildOn` sends the system
+  # to the host, with the keys of our ssh agent if `forwardAgent` is set
+  # and with its own otherwise.
   hosts = {
     falks-laptop = {
       tags = [
@@ -28,6 +34,8 @@ rec {
       deploy = {
         target = "root@blob64.x";
         buildOn = "root@eve.i";
+        forwardAgent = true;
+        store = "grpc://eve.thalheim.io:50051";
       };
     };
     dorits-laptop = {
@@ -49,6 +57,8 @@ rec {
       deploy = {
         target = "root@eva.i";
         buildOn = "root@eve.i";
+        forwardAgent = true;
+        store = "grpc://eve.thalheim.io:50051";
       };
     };
     eve = {
@@ -59,6 +69,7 @@ rec {
       deploy = {
         target = "root@eve.i";
         buildOn = "root@eve.i";
+        store = "grpc://eve.thalheim.io:50051";
       };
     };
     jacquardmachine = {

@@ -6,6 +6,7 @@ require (
 	filippo.io/age v1.4.0
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/charmbracelet/x/ansi v0.8.0
+	github.com/creack/pty v1.1.24
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/term v0.48.0
 )

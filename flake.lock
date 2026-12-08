@@ -568,11 +568,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796401318,
-        "narHash": "sha256-r/iW34HjWBMCsZ6kq+I7bST5OA0zQUasfkmI4AXpPaQ=",
+        "lastModified": 1796682722,
+        "narHash": "sha256-FI3c+i5BoDun5RAau5B2UBN7LSO9jfOPNPmHcq51Tio=",
         "owner": "numtide",
         "repo": "iets",
-        "rev": "e660ec0165b8a409e0a126ef1d121931a7294a50",
+        "rev": "be6a2f93510e8aed5506ede6c89391dafe15372b",
         "type": "github"
       },
       "original": {
@@ -936,10 +936,10 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796685924,
-        "narHash": "sha256-AdCNg96TokhdqNNw8KqIfMFlelwdU4Bpv2wwqe4AytQ=",
+        "lastModified": 1796698402,
+        "narHash": "sha256-L7db8lBOKVy6kQvAvAZesWrooxg8VHEQkzVlzHMTILs=",
         "ref": "main",
-        "rev": "e72c6231fa054199d08363e395a6faf626516e1e",
+        "rev": "43ecf15fff12f2a46216e722098f7d8c01bec53d",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/Mic92/nixpkgs"
@@ -1071,6 +1071,9 @@
     },
     "secret-bunker-iroh": {
       "inputs": {
+        "crane": [
+          "crane"
+        ],
         "nixpkgs": [
           "nixpkgs"
         ],
@@ -1079,11 +1082,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796692149,
-        "narHash": "sha256-Nm0M1jGIf0EStzF1lA04R6GD0Rgx3jcSPCH2P7mo2Xs=",
+        "lastModified": 1796694783,
+        "narHash": "sha256-6OGP4W3tqj0eGDLbBp7fcojId1NNtRF98BgMCR/r+os=",
         "owner": "Mic92",
         "repo": "secret-bunker-iroh",
-        "rev": "2c05759bbfaf656d7779bff862d6183e20edf84c",
+        "rev": "de7323037774302caa4010e4cbdafae36305760a",
         "type": "github"
       },
       "original": {
