@@ -1,8 +1,8 @@
 {
   pkgs,
   lib,
-  inputs',
   self,
+  self',
   ...
 }:
 let
@@ -361,10 +361,7 @@ in
     nativeBuildInputs = [
       pkgs.python3.pkgs.invoke
       pkgs.python3.pkgs.deploykit
-      inputs'.clan-core.default
-      # FIXME: clan-app currently fails to build due to webview-nightly compilation issues
-      # with the latest nixpkgs. Re-enable once the upstream issue is resolved.
-      # inputs'.clan-core.clan-app
+      self'.packages.ship
     ]
     ++ lib.optionals (!pkgs.stdenv.hostPlatform.isDarwin) [
       pkgs.bubblewrap
