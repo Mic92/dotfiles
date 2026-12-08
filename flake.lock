@@ -1071,6 +1071,9 @@
     },
     "secret-bunker-iroh": {
       "inputs": {
+        "crane": [
+          "crane"
+        ],
         "nixpkgs": [
           "nixpkgs"
         ],
@@ -1079,11 +1082,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796692948,
-        "narHash": "sha256-DE1c43VQzcf00IiX8RyFVcK7Eu98qUpTFOoKEgrc48A=",
+        "lastModified": 1796694783,
+        "narHash": "sha256-6OGP4W3tqj0eGDLbBp7fcojId1NNtRF98BgMCR/r+os=",
         "owner": "Mic92",
         "repo": "secret-bunker-iroh",
-        "rev": "034b9f8300168f8b1daff71c98e7a071bc0c6221",
+        "rev": "de7323037774302caa4010e4cbdafae36305760a",
         "type": "github"
       },
       "original": {
