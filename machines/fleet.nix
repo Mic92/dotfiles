@@ -35,6 +35,7 @@ rec {
       deploy = {
         target = "root@blob64.x";
         buildOn = "root@eve.i";
+        send = "flake";
         forwardAgent = true;
         store = "grpc://eve.thalheim.io:50051";
       };
@@ -58,6 +59,7 @@ rec {
       deploy = {
         target = "root@eva.i";
         buildOn = "root@eve.i";
+        send = "flake";
         forwardAgent = true;
         store = "grpc://eve.thalheim.io:50051";
       };
@@ -70,6 +72,7 @@ rec {
       deploy = {
         target = "root@eve.i";
         buildOn = "root@eve.i";
+        send = "flake";
         store = "grpc://eve.thalheim.io:50051";
       };
     };
