@@ -1,0 +1,18 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "retiolum-hosts-sync"
+version = "0.1.0"
+description = "Keep a directory of tinc host files in line with a JSON file of them"
+requires-python = ">=3.13"
+
+[project.scripts]
+retiolum-hosts-sync = "retiolum_hosts_sync:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/retiolum_hosts_sync"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

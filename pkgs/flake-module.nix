@@ -66,6 +66,8 @@ in
       db-cli = micsSkills.db-cli;
       kagi-search = micsSkills.kagi-search;
     };
+    # Keeps the tinc host files in line with the secret bunker
+    retiolum-hosts-sync = pkgs.callPackage ./retiolum-hosts-sync { };
     # Installs and deploys the machines of this repository
     ship = pkgs.callPackage ./ship {
       inherit (inputs'.secret-bunker-iroh) secret-bunker-iroh;
