@@ -61,7 +61,6 @@
 
     tincr.url = "github:Mic92/tincr";
     tincr.inputs.nixpkgs.follows = "nixpkgs";
-    tincr.inputs.treefmt-nix.follows = "treefmt-nix";
     tincr.inputs.crane.follows = "crane";
     tincr.inputs.fenix.follows = "fenix";
 
@@ -90,13 +89,11 @@
     flakelet-relay.inputs.nixpkgs.follows = "nixpkgs";
     flakelet-relay.inputs.flakelet.follows = "flakelet";
     flakelet-relay.inputs.crane.follows = "crane";
-    flakelet-relay.inputs.treefmt-nix.follows = "treefmt-nix";
     flakelet-nginx.url = "github:Mic92/flakelet-nginx";
     flakelet-postgres.url = "github:Mic92/flakelet-postgres";
 
     nixbot.url = "git+https://github.com/Mic92/nixbot?shallow=1&ref=main";
     nixbot.inputs.nixpkgs.follows = "nixpkgs";
-    nixbot.inputs.treefmt-nix.follows = "treefmt-nix";
 
     tangled.url = "git+https://tangled.org/tangled.org/core?shallow=1";
     tangled.inputs.nixpkgs.follows = "nixpkgs";
@@ -129,7 +126,6 @@
 
     strace-macos.url = "github:Mic92/strace-macos";
     strace-macos.inputs.nixpkgs.follows = "nixpkgs";
-    strace-macos.inputs.treefmt-nix.follows = "treefmt-nix";
     strace-macos.inputs.flake-parts.follows = "flake-parts";
 
     iets.url = "github:numtide/iets";
@@ -146,18 +142,15 @@
 
     herdr-eternal.url = "github:Mic92/herdr-eternal";
     herdr-eternal.inputs.nixpkgs.follows = "nixpkgs";
-    herdr-eternal.inputs.treefmt-nix.follows = "treefmt-nix";
     herdr-eternal.inputs.crane.follows = "crane";
     # Only needed for herdr-eternal's own integration tests.
     herdr-eternal.inputs.herdr.follows = "";
 
     radicle-mirror.url = "github:Mic92/radicle-mirror";
     radicle-mirror.inputs.nixpkgs.follows = "nixpkgs";
-    radicle-mirror.inputs.treefmt-nix.follows = "treefmt-nix";
 
     gitea-mq.url = "github:Mic92/gitea-mq";
     gitea-mq.inputs.nixpkgs.follows = "nixpkgs";
-    gitea-mq.inputs.treefmt-nix.follows = "treefmt-nix";
 
     srvos.url = "github:nix-community/srvos";
     srvos.inputs.nixpkgs.follows = "nixpkgs";
@@ -167,7 +160,6 @@
 
     direnv-instant.url = "github:Mic92/direnv-instant";
     direnv-instant.inputs.nixpkgs.follows = "nixpkgs";
-    direnv-instant.inputs.treefmt-nix.follows = "treefmt-nix";
     direnv-instant.inputs.flake-parts.follows = "flake-parts";
 
     treefmt-nix.url = "github:numtide/treefmt-nix";
@@ -196,14 +188,11 @@
     nix-diff-rs = {
       url = "github:Mic92/nix-diff-rs";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
-      inputs.flake-parts.follows = "flake-parts";
     };
 
     nix-tree-rs = {
       url = "github:Mic92/nix-tree-rs";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
       inputs.flake-parts.follows = "flake-parts";
     };
 
@@ -217,17 +206,14 @@
     niks3 = {
       url = "github:Mic92/niks3";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
     freelancer-toolbox.url = "github:numtide/freelancer-toolbox";
     freelancer-toolbox.inputs.nixpkgs.follows = "nixpkgs";
-    freelancer-toolbox.inputs.treefmt-nix.follows = "treefmt-nix";
 
     mics-skills = {
       url = "github:Mic92/mics-skills";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.treefmt-nix.follows = "treefmt-nix";
     };
 
     #microvm.url = "github:astro/microvm.nix";
