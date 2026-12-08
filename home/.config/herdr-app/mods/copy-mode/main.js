@@ -280,7 +280,7 @@ export default class CopyMode extends View {
       run("terminal.select", {
         terminal: this.terminal,
         at: anchor,
-        end: cursor,
+        to: cursor,
         mode: "block",
       });
       this.scrollTo(offset);
