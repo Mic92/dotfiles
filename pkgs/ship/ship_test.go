@@ -417,9 +417,14 @@ func TestExcerptPutsTheErrorBeforeItsTrace(t *testing.T) {
 }
 
 func TestLogDirKeepsTheLastRuns(t *testing.T) {
-	cache := t.TempDir()
-	t.Setenv("XDG_CACHE_HOME", cache)
-	t.Setenv("HOME", cache)
+	home := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, ".cache"))
+	t.Setenv("HOME", home)
+	// macOS keeps its caches elsewhere.
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	runs := filepath.Join(cache, "ship", "runs")
 	for i := range keptRuns + 5 {
