@@ -5,11 +5,15 @@ rec {
   # there from the machine that made it.
   bunker = "eve";
 
+  # What `deploy` of every host starts from.
+  defaults.deploy.evaluator = "iets";
+
   # `deploy` is read by the ship command, see pkgs/ship: `target` is the
   # ssh destination of the host, `buildOn` the machine that builds its
   # system instead of the one that runs the command, and `explicit` keeps
   # a host out of a deploy that names no hosts. `evaluator` is what
-  # evaluates the system, "iets" (the default) or "nix". `send` is what `buildOn`
+  # evaluates the system, "nix" (the default) or "iets", which the
+  # machine that evaluates has to have. `send` is what `buildOn`
   # gets: the "derivations" evaluated here (the default), the "flake" to
   # evaluate there, or the "archive" of the flake with all its inputs.
   # `store` is the store that receives it when that is not

@@ -128,7 +128,7 @@ const (
 	evaluatorNix  = "nix"
 )
 
-var evaluators = []string{evaluatorIets, evaluatorNix}
+var evaluators = []string{evaluatorNix, evaluatorIets}
 
 // builder is what the builds of an update have in common.
 type builder struct {
@@ -173,7 +173,7 @@ func (b builder) evaluateAndBuild(evaluator, store, installable string) []string
 	if b.evaluator != "" {
 		evaluator = b.evaluator
 	}
-	if evaluator == "" || evaluator == evaluatorIets {
+	if evaluator == evaluatorIets {
 		if store == "" {
 			store = "daemon"
 		}

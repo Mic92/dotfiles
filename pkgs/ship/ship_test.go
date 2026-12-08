@@ -282,8 +282,8 @@ func TestEvaluatorOfTheCommandLineGoesFirst(t *testing.T) {
 
 	const attr = ".#nixosConfigurations.eva.config.system.build.toplevel"
 	for _, c := range []struct{ flag, host, want string }{
-		{"", "", "iets build --builder daemon " + attr},
-		{"", evaluatorNix, "nix build --no-link --print-out-paths " + attr},
+		{"", "", "nix build --no-link --print-out-paths " + attr},
+		{"", evaluatorIets, "iets build --builder daemon " + attr},
 		{evaluatorIets, evaluatorNix, "iets build --builder daemon " + attr},
 		{evaluatorNix, evaluatorIets, "nix build --no-link --print-out-paths " + attr},
 	} {

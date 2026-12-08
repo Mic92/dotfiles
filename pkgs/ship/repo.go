@@ -34,8 +34,8 @@ type Deploy struct {
 	// BuildOn is the ssh destination of the machine that builds the
 	// system. Empty means this machine.
 	BuildOn string `json:"buildOn"`
-	// Evaluator is the program that evaluates the system, iets or nix.
-	// Empty means iets.
+	// Evaluator is the program that evaluates the system, nix or iets.
+	// Empty means nix.
 	Evaluator string `json:"evaluator"`
 	// Send is what BuildOn gets: the derivations that this machine
 	// evaluated, the flake to evaluate itself, or the flake with all
@@ -100,7 +100,16 @@ func openRepo(dir string) (*Repo, error) {
 
 func (r *Repo) Hosts() ([]Host, error) {
 	out, err := r.run("nix", "eval", "--json", "--file", "machines/fleet.nix",
-		"--apply", "fleet: { inherit (fleet) hosts; darwinHosts = fleet.darwinHosts or { }; }")
+		"--apply", `fleet:
+let
+  withDefaults = builtins.mapAttrs (
+    _: host: host // { deploy = (fleet.defaults.deploy or { }) // host.deploy; }
+  );
+in
+{
+  hosts = withDefaults fleet.hosts;
+  darwinHosts = withDefaults (fleet.darwinHosts or { });
+}`)
 	if err != nil {
 		return nil, err
 	}
