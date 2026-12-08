@@ -20,6 +20,12 @@
     keepRecent = "1d";
   };
 
+  # `ship update` evaluates with it, here and on the machine that builds
+  # a system from the flake.
+  environment.systemPackages = [
+    self.inputs.iets.packages.${pkgs.stdenv.hostPlatform.system}.default
+  ];
+
   # this extends srvos's common settings
   nix = {
     package = self.inputs.nix.packages.${pkgs.stdenv.hostPlatform.system}.nix;
