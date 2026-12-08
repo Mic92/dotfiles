@@ -23,9 +23,9 @@ type updateOptions struct {
 
 var actions = []string{"switch", "boot", "test", "dry-activate"}
 
-// A host is evaluated on this machine unless its build machine does it,
-// which takes up to a few gigabytes of memory per host.
-const parallelUpdates = 3
+// Evaluating a host takes up to a few gigabytes of memory, so only this
+// many are evaluated on this machine at once.
+const parallelEvaluations = 3
 
 func update(r *Repo, names []string, opts updateOptions) error {
 	if !slices.Contains(actions, opts.action) {
@@ -97,12 +97,11 @@ func update(r *Repo, names []string, opts updateOptions) error {
 
 	b := newBoard(hostNames, opts.verbose)
 	errs := make([]error, len(hosts))
-	slots := make(chan struct{}, parallelUpdates)
+	slots := make(chan struct{}, parallelEvaluations)
 	var wg sync.WaitGroup
 	for i, host := range hosts {
 		wg.Go(func() {
-			// A host that cannot be reached fails at once.
-			if host.missing(unreachable) == "" {
+			if host.missing(unreachable) == "" && !host.Deploy.evaluatesRemotely() {
 				slots <- struct{}{}
 				defer func() { <-slots }()
 			}
