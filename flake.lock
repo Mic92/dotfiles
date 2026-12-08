@@ -915,17 +915,14 @@
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
         ]
       },
       "locked": {
-        "lastModified": 1794387531,
-        "narHash": "sha256-GwSoCBGvkeG3Xu/Ua1G0NfYSbH+SXXs1l9yuiAI7FP4=",
+        "lastModified": 1796115538,
+        "narHash": "sha256-b6jbkjAfuM6eLQgfp0sZhAhoAPND1xW9M4kmo+WBLyI=",
         "owner": "Mic92",
         "repo": "radicle-mirror",
-        "rev": "64c3844b5c2cf5285966f69b5fe73939c6dfa222",
+        "rev": "175c8af5f06143a1c5f2ef292b0782e643da82e8",
         "type": "github"
       },
       "original": {
