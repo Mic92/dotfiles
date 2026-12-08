@@ -50,3 +50,41 @@ if [ -f ~/git/nix-direnv/direnvrc ]; then
 elif [ -f ~/.nix-profile/share/nix-direnv/direnvrc ]; then
   source ~/.nix-profile/share/nix-direnv/direnvrc
 fi
+
+# Prefer iets for `use flake`
+if has iets; then
+  if declare -F use_flake >/dev/null; then
+    eval "_nix_direnv_$(declare -f use_flake)"
+  fi
+
+  # Adapted from iets' nix/direnvrc, which the package does not install.
+  _iets_use_flake() {
+    local ref="${1:-.}" root entry script
+    local -a paths
+    root="$(direnv_layout_dir)/iets-env"
+    entry="$(direnv_layout_dir)/iets-entry"
+    mkdir -p "$(direnv_layout_dir)"
+    watch_file "$2/flake.nix" "$2/flake.lock"
+    script="$(iets print-dev-env --builder daemon --gc-root "$root" --entry-to "$entry" "$ref")" || true
+    # One watch_file call for the whole list: each call forks direnv.
+    if [[ -s $entry && -e $(<"$entry") ]]; then
+      mapfile -d '' -t paths < <(iets cache paths "$(<"$entry")" 2>/dev/null)
+      ((${#paths[@]})) && watch_file "${paths[@]}"
+    fi
+    eval "$script"
+  }
+
+  use_flake() {
+    local uri="${1:-.}"
+    uri="${uri%#*}"
+    uri="${uri#path:}"
+    if [[ $# -le 1 && ${1:-.} != -* && -f $uri/flake.lock ]]; then
+      _iets_use_flake "${1:-.}" "$uri"
+    elif declare -F _nix_direnv_use_flake >/dev/null; then
+      _nix_direnv_use_flake "$@"
+    else
+      log_error "use flake: iets needs a local flake with a flake.lock and nix-direnv is not available"
+      return 1
+    fi
+  }
+fi
