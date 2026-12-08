@@ -1040,17 +1040,14 @@
         ],
         "nixpkgs": [
           "nixpkgs"
-        ],
-        "treefmt-nix": [
-          "treefmt-nix"
         ]
       },
       "locked": {
-        "lastModified": 1779471242,
-        "narHash": "sha256-ENOax7psVfL7h+lIxJT17MI6G/GxhYfnk+LcXH3f2h8=",
+        "lastModified": 1796115125,
+        "narHash": "sha256-iH/Nb9AYtIq3XHlaBveOM5ScCDwnIMJxr/b0T3UUJaI=",
         "owner": "Mic92",
         "repo": "strace-macos",
-        "rev": "230e26093372f8c9ec261cb7fb9191fa3d58fc8b",
+        "rev": "17f915b444104ae5088d68aa6d499f9e5e20de60",
         "type": "github"
       },
       "original": {
