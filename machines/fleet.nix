@@ -130,11 +130,9 @@ rec {
   # A host is reachable as <host>.<domain> for each of these. The names
   # are the principals of its ssh host certificate.
   sshd.domains = [
-    "clan"
     "i"
     "r"
     "local"
-    "onion"
     "thalheim.io"
   ];
 
