@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 )
 
 type updateOptions struct {
@@ -20,18 +22,9 @@ type updateOptions struct {
 
 var actions = []string{"switch", "boot", "test", "dry-activate"}
 
-// Each host is evaluated on this machine, which takes a few gigabytes of
-// memory per host.
+// A host is evaluated on this machine unless its build machine does it,
+// which takes a few gigabytes of memory per host.
 const parallelUpdates = 3
-
-func rebuildArgs(host Host, action string) []string {
-	args := []string{action, "--flake", ".#" + host.Name, "--target-host", host.Deploy.Target}
-	if host.Deploy.BuildOn != "" {
-		args = append(args, "--build-host", host.Deploy.BuildOn)
-	}
-
-	return args
-}
 
 func update(r *Repo, names []string, opts updateOptions) error {
 	if !slices.Contains(actions, opts.action) {
@@ -45,7 +38,7 @@ func update(r *Repo, names []string, opts updateOptions) error {
 	if err != nil {
 		return err
 	}
-	if err := checkActions(hosts, opts.action); err != nil {
+	if err := checkUpdate(hosts, opts.action); err != nil {
 		return err
 	}
 	logs, err := logDir()
@@ -53,7 +46,44 @@ func update(r *Repo, names []string, opts updateOptions) error {
 		return err
 	}
 
+	var machines, forwarding []string
+	for _, host := range hosts {
+		machines = append(machines, host.machines()...)
+		if host.Deploy.ForwardAgent {
+			forwarding = append(forwarding, host.Deploy.BuildOn)
+		}
+	}
+	slices.Sort(machines)
+	machines = slices.Compact(machines)
+	connections, err := shareConnections()
+	if err != nil {
+		return err
+	}
+	defer disconnect(connections, machines)
+
+	// The connections open while the bunker is compared.
+	connecting, err := connect(machines, forwarding)
+	if err != nil {
+		return err
+	}
+	// A signal ends us without the deferred calls.
+	ended := make(chan os.Signal, 1)
+	signal.Notify(ended, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+	go func() {
+		<-ended
+		connecting.restoreTerminal()
+		disconnect(connections, machines)
+		os.Exit(1)
+	}()
 	warnMissing(r, hosts)
+	unreachable := connecting.attach()
+
+	var flake flakeSource
+	if slices.ContainsFunc(hosts, func(h Host) bool { return h.Deploy.evaluatesRemotely() }) {
+		if flake, err = r.flakeSource(); err != nil {
+			return err
+		}
+	}
 
 	hostNames := make([]string, len(hosts))
 	for i, host := range hosts {
@@ -67,11 +97,15 @@ func update(r *Repo, names []string, opts updateOptions) error {
 	var wg sync.WaitGroup
 	for i, host := range hosts {
 		wg.Go(func() {
-			slots <- struct{}{}
-			defer func() { <-slots }()
+			// A host that cannot be reached fails at once.
+			if host.missing(unreachable) == "" {
+				slots <- struct{}{}
+				defer func() { <-slots }()
+			}
 			t := b.tasks[i]
 			b.start(t)
-			errs[i] = rebuild(r, host, opts.action, filepath.Join(logs, host.Name+".log"), b.output(t))
+			errs[i] = rebuild(r, host, flake, unreachable, opts.action,
+				filepath.Join(logs, host.Name+".log"), b.output(t))
 			b.finish(t, errs[i])
 		})
 	}
@@ -108,64 +142,64 @@ func update(r *Repo, names []string, opts updateOptions) error {
 	return nil
 }
 
-// checkActions refuses what nix-darwin cannot do. It has no boot loader
-// entry to prepare and no dry run of the activation.
-func checkActions(hosts []Host, action string) error {
+// checkUpdate refuses what a host cannot do before any host is touched.
+func checkUpdate(hosts []Host, action string) error {
 	for _, host := range hosts {
+		// nix-darwin has no boot loader entry to prepare and no dry
+		// run of the activation.
 		if host.Darwin && action != "switch" {
 			return fmt.Errorf("%s runs macOS, which only knows --action switch", host.Name)
+		}
+		if err := host.Deploy.check(); err != nil {
+			return fmt.Errorf("%s: %w", host.Name, err)
 		}
 	}
 
 	return nil
 }
 
-func rebuild(r *Repo, host Host, action, logPath string, progress io.Writer) error {
+// rebuild builds the system of a host and activates it. The output of
+// the commands goes to the log and to progress.
+func rebuild(
+	r *Repo, host Host, flake flakeSource, unreachable []string, action, logPath string, progress io.Writer,
+) error {
 	log, err := os.Create(logPath)
 	if err != nil {
 		return err
 	}
 	defer log.Close()
 	output := io.MultiWriter(log, progress)
-	run := func(stdout io.Writer, argv ...string) error {
+	if machine := host.missing(unreachable); machine != "" {
+		fmt.Fprintln(output, "no ssh connection to "+machine)
+
+		return errors.New("unreachable")
+	}
+	run := func(stdout io.Writer, argv []string) error {
 		cmd := command(argv[0], argv[1:]...)
 		cmd.Dir = r.dir
 		cmd.Stdout, cmd.Stderr = stdout, output
 
 		return cmd.Run()
 	}
-	if !host.Darwin {
-		return run(output, append([]string{"nixos-rebuild"}, rebuildArgs(host, action)...)...)
-	}
 
+	build := buildSteps(host, flake)
+	last := len(build) - 1
+	for _, step := range build[:last] {
+		if err := run(output, step); err != nil {
+			return err
+		}
+	}
 	var system bytes.Buffer
-	if err := run(&system, "nix", "build", "--no-link", "--print-out-paths",
-		".#darwinConfigurations."+host.Name+".system"); err != nil {
+	if err := run(&system, build[last]); err != nil {
 		return err
 	}
-	for _, step := range darwinSwitch(host.Deploy.Target, strings.TrimSpace(system.String())) {
-		if err := run(output, step...); err != nil {
+	for _, step := range activateSteps(host, action, strings.TrimSpace(system.String())) {
+		if err := run(output, step); err != nil {
 			return err
 		}
 	}
 
 	return nil
-}
-
-// darwinSwitch is what `darwin-rebuild switch` does with a system that
-// was built on another machine. darwin-rebuild cannot do that itself.
-func darwinSwitch(target, system string) [][]string {
-	ssh := append([]string{"ssh"}, strings.Fields(os.Getenv("NIX_SSHOPTS"))...)
-
-	return [][]string{
-		// A shell that ssh starts on macOS has no nix in its PATH.
-		{
-			"nix", "copy", "--no-check-sigs", "--to",
-			"ssh-ng://" + target + "?remote-program=/run/current-system/sw/bin/nix-daemon", system,
-		},
-		append(ssh, target,
-			system+"/sw/bin/nix-env -p /nix/var/nix/profiles/system --set "+system+" && "+system+"/activate"),
-	}
 }
 
 func logDir() (string, error) {

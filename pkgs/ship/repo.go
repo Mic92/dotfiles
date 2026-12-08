@@ -34,6 +34,18 @@ type Deploy struct {
 	// BuildOn is the ssh destination of the machine that builds the
 	// system. Empty means this machine.
 	BuildOn string `json:"buildOn"`
+	// Send is what BuildOn gets: the derivations that this machine
+	// evaluated, the flake to evaluate itself, or the flake with all
+	// its inputs. A flake with inputs that only exist here is always
+	// sent with them.
+	Send string `json:"send"`
+	// Store is the store of BuildOn that receives it, for one that is
+	// not reached over ssh.
+	Store string `json:"store"`
+	// ForwardAgent lets BuildOn reach the target with the keys of our
+	// ssh agent when it sends the system there. Without it BuildOn
+	// needs a key of its own that the target accepts.
+	ForwardAgent bool `json:"forwardAgent"`
 	// Explicit hosts are only updated when they are named.
 	Explicit bool `json:"explicit"`
 }

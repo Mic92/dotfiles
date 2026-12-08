@@ -144,9 +144,8 @@ func push(r *Repo, name, target string) error {
 				if err != nil {
 					return err
 				}
-				// The same variable that nix and nixos-rebuild read.
-				args := append(strings.Fields(os.Getenv("NIX_SSHOPTS")), target, script)
-				cmd := command("ssh", args...)
+				argv := ssh(target, script)
+				cmd := command(argv[0], argv[1:]...)
 				cmd.Stdin = bytes.NewReader(files)
 				if out, err := cmd.CombinedOutput(); err != nil {
 					return fmt.Errorf("%w\n%s", err, strings.TrimSpace(string(out)))
