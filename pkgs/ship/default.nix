@@ -7,6 +7,7 @@
   nixos-anywhere,
   nixos-rebuild-ng,
   openssh,
+  secret-bunker-iroh,
 }:
 buildGoModule {
   pname = "ship";
@@ -38,6 +39,7 @@ buildGoModule {
         nixos-anywhere
         nixos-rebuild-ng
         openssh
+        secret-bunker-iroh
       ]
     }
   '';
