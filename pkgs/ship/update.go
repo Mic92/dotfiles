@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 )
 
 type updateOptions struct {
@@ -101,27 +102,37 @@ func update(r *Repo, names []string, opts updateOptions) error {
 	var wg sync.WaitGroup
 	for i, host := range hosts {
 		wg.Go(func() {
-			if host.missing(unreachable) == "" && !host.Deploy.evaluatesRemotely() {
+			t := b.tasks[i]
+			if errs[i] = host.reachable(unreachable); errs[i] != nil {
+				b.finish(t, "", errs[i])
+
+				return
+			}
+			if !host.Deploy.evaluatesRemotely() {
 				slots <- struct{}{}
 				defer func() { <-slots }()
 			}
-			t := b.tasks[i]
 			b.start(t)
-			errs[i] = rebuild(r, host, build, unreachable, opts.action,
-				filepath.Join(logs, host.Name+".log"), b.output(t))
-			b.finish(t, errs[i])
+			var note string
+			note, errs[i] = rebuild(r, host, build, opts.action, logPath(logs, host), b, t)
+			b.finish(t, note, errs[i])
 		})
 	}
 	wg.Wait()
 	b.close()
 
-	failures := 0
+	var failed, skipped []string
 	for i, host := range hosts {
+		if _, unreachable := errors.AsType[unreachableError](errs[i]); unreachable {
+			skipped = append(skipped, host.Name)
+
+			continue
+		}
 		if errs[i] == nil {
 			continue
 		}
-		failures++
-		log := filepath.Join(logs, host.Name+".log")
+		failed = append(failed, host.Name)
+		log := logPath(logs, host)
 		fmt.Fprintln(out, "\n"+styleFail.Render("✗ "+host.Name)+styleDim.Render("  "+log))
 
 		content, err := os.ReadFile(log)
@@ -130,17 +141,22 @@ func update(r *Repo, names []string, opts updateOptions) error {
 		}
 
 		if !opts.verbose {
-			fmt.Fprintln(out, lastLines(string(content), 20))
+			fmt.Fprintln(out, excerpt(string(content), 20))
 		}
 
 		if advice := advice(string(content)); advice != "" {
 			fmt.Fprintln(out, styleFail.Render("! ")+advice)
 		}
 	}
-	if failures > 0 {
+	if updated := len(hosts) - len(failed) - len(skipped); updated > 0 {
+		done(count(updated, "host") + " up to date")
+	}
+	if len(skipped) > 0 {
+		fmt.Fprintln(out, styleWarn.Render("– ")+"skipped "+strings.Join(skipped, ", "))
+	}
+	if len(failed)+len(skipped) > 0 {
 		return silentError{errors.New("update failed")}
 	}
-	done(count(len(hosts), "host") + " up to date")
 
 	return nil
 }
@@ -162,21 +178,17 @@ func checkUpdate(hosts []Host, action string) error {
 }
 
 // rebuild builds the system of a host and activates it. The output of
-// the commands goes to the log and to progress.
+// the commands goes to the log and to the task. It returns what there is
+// to say about a host that was updated.
 func rebuild(
-	r *Repo, host Host, builder builder, unreachable []string, action, logPath string, progress io.Writer,
-) error {
+	r *Repo, host Host, builder builder, action, logPath string, board *board, task *task,
+) (string, error) {
 	log, err := os.Create(logPath)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer log.Close()
-	output := io.MultiWriter(log, progress)
-	if machine := host.missing(unreachable); machine != "" {
-		fmt.Fprintln(output, "no ssh connection to "+machine)
-
-		return errors.New("unreachable")
-	}
+	output := io.MultiWriter(log, board.output(task))
 	run := func(stdout io.Writer, argv []string) error {
 		cmd := command(argv[0], argv[1:]...)
 		cmd.Dir = r.dir
@@ -185,35 +197,75 @@ func rebuild(
 		return cmd.Run()
 	}
 
-	build := builder.steps(host)
-	last := len(build) - 1
-	for _, step := range build[:last] {
-		if err := run(output, step); err != nil {
-			return err
-		}
-	}
+	// The last step of the build prints the system, the others progress.
 	var system bytes.Buffer
-	if err := run(&system, build[last]); err != nil {
-		return err
-	}
-	for _, step := range activateSteps(host, action, strings.TrimSpace(system.String())) {
-		if err := run(output, step); err != nil {
-			return err
+	build := builder.steps(host)
+	for i, step := range build {
+		board.phase(task, step.phase)
+		stdout := output
+		if i == len(build)-1 {
+			stdout = &system
 		}
+		if err := run(stdout, step.argv); err != nil {
+			return "", err
+		}
+	}
+	path := strings.TrimSpace(system.String())
+	for _, step := range activateSteps(host, action, path) {
+		board.phase(task, step.phase)
+		if err := run(output, step.argv); err != nil {
+			return "", err
+		}
+	}
+	if host.Darwin || action == "dry-activate" {
+		return "", nil
+	}
+	// A host that does not answer this was updated all the same.
+	var booted bytes.Buffer
+	if run(&booted, rebootCheck(host, path)) == nil && booted.Len() > 0 {
+		return "reboot needed", nil
 	}
 
-	return nil
+	return "", nil
 }
 
+// keptRuns is how many runs keep their logs.
+const keptRuns = 20
+
+// logDir makes the directory for the logs of this run and removes the
+// ones of old runs. `latest` points to it.
 func logDir() (string, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		return "", err
 	}
-	dir := filepath.Join(cache, "ship")
+	runs := filepath.Join(cache, "ship", "runs")
+	if err := os.MkdirAll(runs, 0o755); err != nil {
+		return "", err
+	}
+	// The process id tells runs apart that start in the same second.
+	name := fmt.Sprintf("%s-%d", time.Now().Format("20060102-150405"), os.Getpid())
+	dir := filepath.Join(runs, name)
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		return "", err
+	}
+	latest := filepath.Join(cache, "ship", "latest")
+	_ = os.Remove(latest)
+	_ = os.Symlink(filepath.Join("runs", name), latest)
 
-	return dir, os.MkdirAll(dir, 0o755)
+	// The names sort by time.
+	entries, err := os.ReadDir(runs)
+	if err != nil {
+		return "", err
+	}
+	for _, old := range entries[:max(0, len(entries)-keptRuns)] {
+		_ = os.RemoveAll(filepath.Join(runs, old.Name()))
+	}
+
+	return dir, nil
 }
+
+func logPath(logs string, host Host) string { return filepath.Join(logs, host.Name+".log") }
 
 // advice names what to do about a failure that ship knows.
 func advice(log string) string {

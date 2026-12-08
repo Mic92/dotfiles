@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -139,14 +140,18 @@ func startSSH(machine string, argv []string) (*sshSession, error) {
 func (c *connecting) attach() []string {
 	var unreachable []string
 	for _, session := range c.sessions {
+		asking := false
+		select {
+		case <-session.done:
+		default:
+			asking = true
+			fmt.Fprintln(os.Stderr, styleTitle.Render("▶ ssh "+session.machine))
+		}
 		session.mu.Lock()
 		_, _ = os.Stderr.Write(session.held.Bytes())
 		session.attached = true
 		session.mu.Unlock()
-
-		select {
-		case <-session.done:
-		default:
+		if asking {
 			c.answer(session)
 		}
 		// The connection that stays open in the background may hold
@@ -247,13 +252,20 @@ func (h Host) machines() []string {
 	return []string{h.Deploy.BuildOn, h.Deploy.Target}
 }
 
-// missing names a machine of the host that is among the unreachable ones.
-func (h Host) missing(unreachable []string) string {
+// unreachableError says that a host was left alone because there is no
+// ssh connection to one of its machines.
+type unreachableError struct{ machine string }
+
+func (e unreachableError) Error() string { return "no ssh connection to " + e.machine }
+
+// reachable returns an unreachableError if a machine of the host is
+// among the unreachable ones.
+func (h Host) reachable(unreachable []string) error {
 	for _, machine := range h.machines() {
 		if slices.Contains(unreachable, machine) {
-			return machine
+			return unreachableError{machine}
 		}
 	}
 
-	return ""
+	return nil
 }

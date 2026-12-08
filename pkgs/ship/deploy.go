@@ -187,49 +187,67 @@ func (b builder) evaluateAndBuild(evaluator, store, installable string) []string
 	return nixBuild("--store", store, "--eval-store", "auto", installable)
 }
 
-// steps are the commands that build the system of a host. The last one
-// prints its store path, which is then in the store of the machine that
-// built it.
-func (b builder) steps(host Host) [][]string {
+// deployStep is one command of an update, and what the board shows while it
+// runs.
+type deployStep struct {
+	phase string
+	argv  []string
+}
+
+// steps build the system of a host. The last one prints its store path,
+// which is then in the store of the machine that built it.
+func (b builder) steps(host Host) []deployStep {
 	deploy := host.Deploy
 	here := ".#" + host.systemAttr()
 	if deploy.BuildOn == "" {
-		return [][]string{b.evaluateAndBuild(deploy.Evaluator, "", here)}
+		return []deployStep{{"building", b.evaluateAndBuild(deploy.Evaluator, "", here)}}
 	}
 	store := deploy.buildStore()
+	building := "building on " + deploy.BuildOn
 	if !deploy.evaluatesRemotely() {
-		return [][]string{b.evaluateAndBuild(deploy.Evaluator, store, here)}
+		return []deployStep{{building, b.evaluateAndBuild(deploy.Evaluator, store, here)}}
 	}
 	upload := nixCopy(store, b.flake.Path)
 	if deploy.Send == sendArchive || b.flake.hasLocalInputs() {
 		upload = nix("flake", "archive", "--to", store, ".")
 	}
-
 	there := b.flake.Path + "#" + host.systemAttr()
 
-	return [][]string{upload, ssh(deploy.BuildOn, b.evaluateAndBuild(deploy.Evaluator, "", there)...)}
+	return []deployStep{
+		{"sending the flake to " + deploy.BuildOn, upload},
+		{building, ssh(deploy.BuildOn, b.evaluateAndBuild(deploy.Evaluator, "", there)...)},
+	}
 }
 
 // activateSteps bring a built system to its host and activate it there.
 // The machine that built it sends it, so that a system that was built
 // elsewhere does not pass through this machine.
-func activateSteps(host Host, action, system string) [][]string {
+func activateSteps(host Host, action, system string) []deployStep {
 	deploy := host.Deploy
 	send := nixCopy(host.targetStore(), system)
-	var steps [][]string
+	copying := "copying to " + deploy.Target
+	var steps []deployStep
 	switch deploy.BuildOn {
 	case "":
-		steps = append(steps, send)
+		steps = append(steps, deployStep{copying, send})
 	case deploy.Target:
 	default:
 		var options []string
 		if deploy.ForwardAgent {
 			options = forwardAgent
 		}
-		steps = append(steps, sshWith(options, deploy.BuildOn, send...))
+		steps = append(steps, deployStep{copying, sshWith(options, deploy.BuildOn, send...)})
 	}
 
-	return append(steps, ssh(deploy.Target, activation(host, action, system)...))
+	return append(steps, deployStep{"activating", ssh(deploy.Target, activation(host, action, system)...)})
+}
+
+// rebootCheck prints a line on the host if it booted another kernel,
+// initrd or set of modules than the ones of the system.
+func rebootCheck(host Host, system string) []string {
+	return ssh(host.Deploy.Target, `for part in kernel initrd kernel-modules; do `+
+		`[ "$(readlink -f /run/booted-system/$part)" = "$(readlink -f `+system+`/$part)" ] || { echo reboot; break; }; `+
+		`done`)
 }
 
 func activation(host Host, action, system string) []string {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -18,6 +19,7 @@ import (
 var (
 	styleOK    = lipgloss.NewStyle().Foreground(lipgloss.Color("2")).Bold(true)
 	styleFail  = lipgloss.NewStyle().Foreground(lipgloss.Color("1")).Bold(true)
+	styleWarn  = lipgloss.NewStyle().Foreground(lipgloss.Color("3"))
 	styleBusy  = lipgloss.NewStyle().Foreground(lipgloss.Color("5"))
 	styleDim   = lipgloss.NewStyle().Faint(true)
 	styleHost  = lipgloss.NewStyle().Foreground(lipgloss.Color("4")).Bold(true)
@@ -119,13 +121,18 @@ const (
 	running
 	succeeded
 	failed
+	skipped
 )
 
 // task is one line of a board.
 type task struct {
-	name     string
-	state    taskState
-	last     string
+	name  string
+	state taskState
+	// phase is what the task is doing, last the last line it printed.
+	phase string
+	last  string
+	// note is what there is to say about a task that ended.
+	note     string
 	started  time.Time
 	finished time.Time
 }
@@ -199,16 +206,18 @@ func (t *task) render(frame, nameWidth int) string {
 	name := styleHost.Render(fmt.Sprintf("%-*s", nameWidth, t.name))
 	switch t.state {
 	case waiting:
-		return styleDim.Render("·") + " " + name + "  " + styleDim.Render("waiting")
+		return styleDim.Render("·") + " " + name + "  " + styleDim.Render("waiting to evaluate")
 	case running:
 		elapsed := time.Since(t.started).Round(time.Second)
 
 		return styleBusy.Render(frames[frame%len(frames)]) + " " + name + "  " +
-			styleDim.Render(fmt.Sprintf("%-6s %s", elapsed, t.last))
+			styleDim.Render(fmt.Sprintf("%-6s ", elapsed)) + t.phase + "  " + styleDim.Render(t.last)
 	case succeeded:
-		return styleOK.Render("✓") + " " + name + "  " + styleDim.Render(t.duration())
+		return styleOK.Render("✓") + " " + name + "  " + styleDim.Render(t.duration()) + "  " + styleWarn.Render(t.note)
 	case failed:
 		return styleFail.Render("✗") + " " + name + "  " + styleFail.Render("failed") + " " + styleDim.Render(t.duration())
+	case skipped:
+		return styleWarn.Render("–") + " " + name + "  " + styleWarn.Render("skipped") + " " + styleDim.Render(t.note)
 	}
 
 	return name
@@ -222,10 +231,23 @@ func (b *board) start(t *task) {
 	t.state, t.started = running, time.Now()
 }
 
-func (b *board) finish(t *task, err error) {
+// phase says what a task does from now on.
+func (b *board) phase(t *task, phase string) {
 	b.mu.Lock()
-	t.state, t.finished = succeeded, time.Now()
-	if err != nil {
+	t.phase, t.last = phase, ""
+	b.mu.Unlock()
+	if b.verbose {
+		fmt.Fprintln(out, styleHost.Render(t.name)+styleDim.Render(" │ ")+styleTitle.Render(phase))
+	}
+}
+
+// finish ends a task. The note is shown next to one that succeeded.
+func (b *board) finish(t *task, note string, err error) {
+	b.mu.Lock()
+	t.state, t.note, t.finished = succeeded, note, time.Now()
+	if unreachable, is := errors.AsType[unreachableError](err); is {
+		t.state, t.note = skipped, unreachable.Error()
+	} else if err != nil {
 		t.state = failed
 	}
 	b.mu.Unlock()
@@ -253,7 +275,7 @@ func (o *taskOutput) Write(data []byte) (int, error) {
 		}
 		line := strings.TrimSpace(ansi.Strip(string(o.partial[:end])))
 		o.partial = o.partial[end+1:]
-		if line == "" {
+		if line == "" || isNoise(line) {
 			continue
 		}
 		if o.board.verbose {
@@ -267,6 +289,12 @@ func (o *taskOutput) Write(data []byte) (int, error) {
 	}
 }
 
+// isNoise says whether a line is printed by every run and tells nothing.
+func isNoise(line string) bool {
+	return strings.HasPrefix(line, "Using saved setting for ") ||
+		strings.HasPrefix(line, "warning: setting 'plugin-files' is ignored")
+}
+
 // lastLines returns the end of the output of a command. The line in
 // which nixos-rebuild repeats its whole ssh command is left out, the
 // lines before it say what failed.
@@ -276,4 +304,27 @@ func lastLines(text string, lines int) string {
 	})
 
 	return strings.Join(all[max(0, len(all)-lines):], "\n")
+}
+
+// excerpt returns the end of the output of a failed command. Nix prints
+// its error before a long trace of where it came from, so the last error
+// goes first if the end does not have it.
+func excerpt(text string, lines int) string {
+	all := strings.Split(strings.TrimRight(text, "\n"), "\n")
+	isError := func(line string) bool { return strings.HasPrefix(strings.TrimSpace(line), "error:") }
+	end := lastLines(text, lines)
+	last := len(all) - 1
+	for last >= 0 && !isError(all[last]) {
+		last--
+	}
+	if last < 0 || last >= len(all)-lines {
+		return end
+	}
+	// What the error says continues on the indented lines after it.
+	until := last + 1
+	for until < len(all) && until < last+5 && strings.HasPrefix(all[until], " ") {
+		until++
+	}
+
+	return strings.Join(all[last:until], "\n") + "\n…\n" + end
 }

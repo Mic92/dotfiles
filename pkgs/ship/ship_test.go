@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -193,10 +194,10 @@ func flakeWithInput(t *testing.T, locked string) flakeSource {
 	return flake
 }
 
-func joinSteps(steps [][]string) string {
+func joinSteps(steps []deployStep) string {
 	lines := make([]string, len(steps))
 	for i, step := range steps {
-		lines[i] = strings.Join(step, " ")
+		lines[i] = strings.Join(step.argv, " ")
 	}
 
 	return strings.Join(lines, "\n")
@@ -336,7 +337,8 @@ func TestActivateSteps(t *testing.T) {
 	}
 
 	forwarding := Host{Name: "eva", Deploy: Deploy{Target: "root@eva.i", BuildOn: "root@eve.i", ForwardAgent: true}}
-	if got := activateSteps(forwarding, "boot", system)[0]; strings.Join(got[:5], " ") != "ssh -p 22 -A root@eve.i" {
+	if got := activateSteps(forwarding, "boot", system)[0]; strings.Join(got.argv[:5], " ") != "ssh -p 22 -A root@eve.i" ||
+		got.phase != "copying to root@eva.i" {
 		t.Error(got)
 	}
 }
@@ -369,6 +371,76 @@ func TestTaskOutputKeepsTheLastLine(t *testing.T) {
 	}
 	if task.last != "activating" {
 		t.Errorf("got %q", task.last)
+	}
+}
+
+func TestTaskOutputSkipsNoise(t *testing.T) {
+	t.Parallel()
+
+	b := &board{}
+	task := &task{}
+	_, _ = b.output(task).Write([]byte("building x\nUsing saved setting for 'a = b' from ~/x.json.\n" +
+		"warning: setting 'plugin-files' is ignored: iets loads no plugins\n"))
+	if task.last != "building x" {
+		t.Errorf("got %q", task.last)
+	}
+}
+
+func TestBoardTellsSkippedFromFailed(t *testing.T) {
+	t.Parallel()
+
+	b := &board{verbose: true}
+	unreachable, broken, fine := &task{}, &task{}, &task{}
+	b.finish(unreachable, "", unreachableError{"root@eva.i"})
+	b.finish(broken, "", errors.New("exit status 1"))
+	b.finish(fine, "reboot needed", nil)
+	if unreachable.state != skipped || unreachable.note != "no ssh connection to root@eva.i" {
+		t.Errorf("%+v", unreachable)
+	}
+	if broken.state != failed || fine.state != succeeded || fine.note != "reboot needed" {
+		t.Errorf("%+v %+v", broken, fine)
+	}
+}
+
+func TestExcerptPutsTheErrorBeforeItsTrace(t *testing.T) {
+	t.Parallel()
+
+	log := "building\nerror: attribute 'x' missing\n       at /nix/store/a.nix:1:2:\n" +
+		strings.Repeat("… while evaluating\n", 5) + "last line\n"
+	want := "error: attribute 'x' missing\n       at /nix/store/a.nix:1:2:\n…\n… while evaluating\nlast line"
+	if got := excerpt(log, 2); got != want {
+		t.Errorf("got %q", got)
+	}
+	if got := excerpt("a\nerror: b\nc\n", 2); got != "error: b\nc" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestLogDirKeepsTheLastRuns(t *testing.T) {
+	cache := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("HOME", cache)
+
+	runs := filepath.Join(cache, "ship", "runs")
+	for i := range keptRuns + 5 {
+		if err := os.MkdirAll(filepath.Join(runs, fmt.Sprintf("20000101-0000%02d-1", i)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir, err := logDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := os.ReadDir(runs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != keptRuns || entries[0].Name() != "20000101-000006-1" {
+		t.Errorf("%d runs, oldest %s", len(entries), entries[0].Name())
+	}
+	latest, err := filepath.EvalSymlinks(filepath.Join(cache, "ship", "latest"))
+	if resolved, _ := filepath.EvalSymlinks(dir); err != nil || latest != resolved {
+		t.Errorf("latest is %s, not %s: %v", latest, dir, err)
 	}
 }
 
