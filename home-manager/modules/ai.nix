@@ -125,7 +125,7 @@ in
   # always match the installed versions.
   # Copied out so the 90MB source tree stays out of the profile closure.
   home.file.".claude/skills/herdr-core".source = pkgs.runCommand "herdr-core-skill" { } ''
-    cp -r ${herdrCore.src}/skills/herdr-core $out
+    cp -r ${aiTools.herdr-core.src}/skills/herdr-core $out
   '';
 
   # recursive: the app writes jsconfig.json and .d.ts files next to each mod.
@@ -180,7 +180,7 @@ in
     aiTools.jscpd
     herdrApp
     # hc: herdr-app only puts it on its own PATH
-    herdrCore
+    aiTools.herdr-core
     pkgs.pueue
     # interpreter for the pi-agent-extensions nushell tool
     pkgs.nushell
