@@ -1,5 +1,5 @@
 {
-  # extra host names for the ssh-ca defined in clan
+  # extra host names for the ssh-ca defined in ./sshd.nix
   programs.ssh.knownHosts.ssh-ca.extraHostNames = [
     "*.dse.in.tum.de"
     "*.dos.cit.tum.de"

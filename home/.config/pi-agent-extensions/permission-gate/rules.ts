@@ -74,7 +74,7 @@ export default (helpers: any) => ({
     },
     {
       label: "deploy to machine",
-      test: (p) => is(p, "clan", "machines", "update"),
+      test: (p) => is(p, "ship", "update"),
     },
 
     // `git checkout [<tree-ish>] -- <paths>` resets tracked files.

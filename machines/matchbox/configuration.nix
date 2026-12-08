@@ -24,8 +24,7 @@
   boot.loader.efi.canTouchEfiVariables = true;
 
   nixpkgs.pkgs = self.inputs.nixpkgs.legacyPackages.x86_64-linux;
-  #clan.core.networking.buildHost = "root@eve.i";
-  clan.core.deployment.requireExplicitUpdate = true;
+  system.stateVersion = "25.05";
 
   time.timeZone = "UTC";
 

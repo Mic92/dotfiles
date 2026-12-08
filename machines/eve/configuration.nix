@@ -9,6 +9,7 @@
 {
   networking.hostName = "eve";
   networking.hostId = "8425e349";
+  system.stateVersion = "23.11";
 
   # Disable envfs to fix systemd refusing to run with unpopulated /usr/
   services.envfs.enable = lib.mkForce false;

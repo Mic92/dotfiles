@@ -1,6 +1,5 @@
 {
   self,
-  lib,
   pkgs,
   config,
   ...
@@ -53,10 +52,6 @@
 
   fonts.packages = [ pkgs.nerd-fonts.fira-code ];
 
-  # clan still declares the secrets that it finds in sops/ for this
-  # machine. Nothing reads them anymore.
-  sops.secrets = lib.mkForce { };
-
   # fix vim repeat key
   system.defaults.NSGlobalDomain.ApplePressAndHoldEnabled = false;
   # Show hidden files so Finder can browse / and /tmp like Linux
@@ -72,6 +67,11 @@
     pkgs.pinentry_mac
     self.packages.${pkgs.stdenv.hostPlatform.system}.systemctl-macos
     self.packages.${pkgs.stdenv.hostPlatform.system}.rbw-pinentry
+    pkgs.dnsutils
+    pkgs.gitMinimal
+    pkgs.htop
+    pkgs.jq
+    pkgs.tcpdump
   ];
 
   programs.zsh.enable = true;

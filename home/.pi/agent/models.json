@@ -3,7 +3,7 @@
     "eve": {
       "baseUrl": "http://eve.r:4000/v1",
       "api": "openai-completions",
-      "apiKey": "!clan vars get --flake ~/.homesick/repos/dotfiles eve litellm/master-key 2>/dev/null",
+      "apiKey": "!ship --flake ~/.homesick/repos/dotfiles secrets get -q --group litellm --name master-key 2>/dev/null",
       "models": [
         {
           "id": "qwen3.8-27b",

@@ -22,8 +22,6 @@
 
   networking.hostName = "blob64";
 
-  clan.core.networking.buildHost = "root@eve.i";
-
   system.stateVersion = "23.11";
 
   services.openssh.enable = true;

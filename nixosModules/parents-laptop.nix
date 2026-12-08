@@ -22,8 +22,6 @@
   boot.plymouth.enable = true;
   services.fwupd.enable = true;
 
-  clan.core.deployment.requireExplicitUpdate = true;
-
   i18n.defaultLocale = "de_DE.UTF-8";
 
   networking.networkmanager.enable = true;

@@ -253,8 +253,6 @@ let
     };
 
     settings.excludes = [
-      "sops/*"
-      "vars/*"
       "zsh/*"
       "home/.zsh-*"
       "home/.fast-syntax-highlighting"

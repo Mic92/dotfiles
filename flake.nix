@@ -47,9 +47,6 @@
     nixpkgs.url = "git+https://github.com/Mic92/nixpkgs?shallow=1&ref=main";
     # for development
     #nixpkgs.url = "/home/joerg/git/nixpkgs";
-    # for development
-    sops-nix.url = "github:Mic92/sops-nix";
-    sops-nix.inputs.nixpkgs.follows = "nixpkgs";
 
     kartei.url = "github:krebs/kartei";
     kartei.inputs.nixpkgs.follows = "nixpkgs";
@@ -165,18 +162,6 @@
     srvos.url = "github:nix-community/srvos";
     srvos.inputs.nixpkgs.follows = "nixpkgs";
 
-    clan-core.url = "git+https://git.clan.lol/clan/clan-core?ref=main";
-    #clan-core.url = "path:///Users/joerg/git/clan-core";
-    #clan-core.url = "git+https://git.clan.lol/clan/clan-core?ref=nixos-rebuild";
-    #clan-core.url = "git+file:///home/joerg/work/clan/clan-core";
-    clan-core.inputs.nixpkgs.follows = "nixpkgs";
-    clan-core.inputs.sops-nix.follows = "sops-nix";
-    clan-core.inputs.treefmt-nix.follows = "treefmt-nix";
-    clan-core.inputs.disko.follows = "disko";
-    clan-core.inputs.flake-parts.follows = "flake-parts";
-    clan-core.inputs.systems.follows = "systems";
-    clan-core.inputs.nix-darwin.follows = "nix-darwin";
-
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -268,25 +253,11 @@
         ./checks/flake-module.nix
         ./bunker/flake-module.nix
       ];
-      flake =
-        let
-          # Evaluate clan outside mkFlake since it produces system-agnostic outputs
-          clan = import ./machines/inventory.nix self;
-        in
-        {
-          inherit (clan.config)
-            nixosConfigurations
-            darwinConfigurations
-            darwinModules
-            clanInternals
-            ;
+      flake = import ./machines self // {
+        nixosModules.default = ./nixosModules/default.nix;
+        nixosModules.authelia = ./nixosModules/authelia;
 
-          clan = clan.config;
-
-          nixosModules.default = ./nixosModules/default.nix;
-          nixosModules.authelia = ./nixosModules/authelia;
-
-          herculesCI = import ./checks/effects.nix { inherit inputs self; };
-        };
+        herculesCI = import ./checks/effects.nix { inherit inputs self; };
+      };
     };
 }
