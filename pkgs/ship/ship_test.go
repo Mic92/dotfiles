@@ -210,36 +210,86 @@ func TestBuildSteps(t *testing.T) {
 		build       = "nix build --no-link --print-out-paths "
 		remoteBuild = "ssh root@eve.i " + build + "/nix/store/x-source#" + attr
 		archive     = "nix flake archive --to ssh-ng://root@eve.i .\n" + remoteBuild
+		certificate = "client-cert=/certs/client.crt&client-key=/certs/client.key"
 	)
 	fetchable := flakeWithInput(t, `{"type": "github"}`)
 	local := flakeWithInput(t, `{"type": "git", "url": "file:///home/me/x"}`)
 	for _, c := range []struct {
-		deploy Deploy
-		flake  flakeSource
-		want   string
+		deploy    Deploy
+		evaluator string
+		flake     flakeSource
+		want      string
 	}{
-		{Deploy{}, fetchable, build + ".#" + attr},
+		{Deploy{}, evaluatorNix, fetchable, build + ".#" + attr},
+		{Deploy{}, evaluatorIets, fetchable, "iets build --builder daemon .#" + attr},
 		{
 			Deploy{BuildOn: "root@eve.i"},
+			evaluatorNix,
 			fetchable,
 			build + "--store ssh-ng://root@eve.i --eval-store auto .#" + attr,
 		},
 		{
+			Deploy{BuildOn: "root@eve.i"},
+			evaluatorIets,
+			fetchable,
+			"iets build --builder ssh-ng://root@eve.i .#" + attr,
+		},
+		{
 			Deploy{BuildOn: "root@eve.i", Store: "grpc://eve:1"},
+			evaluatorNix,
 			fetchable,
 			build + "--store grpc://eve:1 --eval-store auto .#" + attr,
 		},
 		{
-			Deploy{BuildOn: "root@eve.i", Send: sendFlake, Store: "grpc://eve:1"},
+			Deploy{BuildOn: "root@eve.i", Store: "grpc://eve:1"},
+			evaluatorIets,
 			fetchable,
-			"nix copy --no-check-sigs --to grpc://eve:1 /nix/store/x-source\n" + remoteBuild,
+			"iets build --builder grpc://eve:1?" + certificate + " .#" + attr,
 		},
-		{Deploy{BuildOn: "root@eve.i", Send: sendFlake}, local, archive},
-		{Deploy{BuildOn: "root@eve.i", Send: sendArchive}, fetchable, archive},
+		{
+			Deploy{BuildOn: "root@eve.i", Store: "grpc://eve:1?system=x"},
+			evaluatorIets,
+			fetchable,
+			"iets build --builder grpc://eve:1?system=x&" + certificate + " .#" + attr,
+		},
+		{
+			Deploy{BuildOn: "root@eve.i", Store: "grpc://eve:1?client-cert=/a&client-key=/b"},
+			evaluatorIets,
+			fetchable,
+			"iets build --builder grpc://eve:1?client-cert=/a&client-key=/b .#" + attr,
+		},
+		{
+			Deploy{BuildOn: "root@eve.i", Send: sendFlake, Store: "grpc://eve:1"},
+			evaluatorIets,
+			fetchable,
+			"nix copy --no-check-sigs --to grpc://eve:1 /nix/store/x-source\n" +
+				"ssh root@eve.i iets build --builder daemon /nix/store/x-source#" + attr,
+		},
+		{Deploy{BuildOn: "root@eve.i", Send: sendFlake}, evaluatorNix, local, archive},
+		{Deploy{BuildOn: "root@eve.i", Send: sendArchive}, evaluatorNix, fetchable, archive},
 	} {
-		got := joinSteps(buildSteps(Host{Name: "eva", Deploy: c.deploy}, c.flake))
+		b := builder{flake: c.flake, certificates: "/certs"}
+		c.deploy.Evaluator = c.evaluator
+		got := joinSteps(b.steps(Host{Name: "eva", Deploy: c.deploy}))
 		if got != c.want {
-			t.Errorf("%+v:\n%s\nwant\n%s", c.deploy, got, c.want)
+			t.Errorf("%+v with %s:\n%s\nwant\n%s", c.deploy, c.evaluator, got, c.want)
+		}
+	}
+}
+
+func TestEvaluatorOfTheCommandLineGoesFirst(t *testing.T) {
+	t.Parallel()
+
+	const attr = ".#nixosConfigurations.eva.config.system.build.toplevel"
+	for _, c := range []struct{ flag, host, want string }{
+		{"", "", "iets build --builder daemon " + attr},
+		{"", evaluatorNix, "nix build --no-link --print-out-paths " + attr},
+		{evaluatorIets, evaluatorNix, "iets build --builder daemon " + attr},
+		{evaluatorNix, evaluatorIets, "nix build --no-link --print-out-paths " + attr},
+	} {
+		host := Host{Name: "eva", Deploy: Deploy{Evaluator: c.host}}
+		if got := joinSteps(builder{evaluator: c.flag}.steps(host)); got != c.want {
+			t.Errorf("--evaluator %q, deploy.evaluator %q: %s", c.flag, c.host, got)
 		}
 	}
 }
@@ -257,6 +307,8 @@ func TestDeployCheck(t *testing.T) {
 		{Deploy{Send: sendFlake}, false},
 		{Deploy{Store: "grpc://eve:1"}, false},
 		{Deploy{ForwardAgent: true}, false},
+		{Deploy{Evaluator: evaluatorNix}, true},
+		{Deploy{Evaluator: "lix"}, false},
 	} {
 		if err := c.deploy.check(); (err == nil) != c.ok {
 			t.Errorf("%+v: %v", c.deploy, err)
@@ -359,7 +411,7 @@ func TestDarwinIsBuiltHereAndActivatedByItsSystem(t *testing.T) {
 
 	const system = "/nix/store/abc-darwin-system"
 	evo := Host{Name: "evo", Darwin: true, Deploy: Deploy{Target: "root@evo.r"}}
-	got := joinSteps(append(buildSteps(evo, flakeSource{}), activateSteps(evo, "switch", system)...))
+	got := joinSteps(append(builder{evaluator: evaluatorNix}.steps(evo), activateSteps(evo, "switch", system)...))
 	want := "nix build --no-link --print-out-paths .#darwinConfigurations.evo.system\n" +
 		"nix copy --no-check-sigs --to ssh-ng://root@evo.r?remote-program=/run/current-system/sw/bin/nix-daemon " +
 		system + "\n" +

@@ -15,20 +15,24 @@ import (
 )
 
 type updateOptions struct {
-	tag     string
-	action  string
-	verbose bool
+	tag       string
+	action    string
+	evaluator string
+	verbose   bool
 }
 
 var actions = []string{"switch", "boot", "test", "dry-activate"}
 
 // A host is evaluated on this machine unless its build machine does it,
-// which takes a few gigabytes of memory per host.
+// which takes up to a few gigabytes of memory per host.
 const parallelUpdates = 3
 
 func update(r *Repo, names []string, opts updateOptions) error {
 	if !slices.Contains(actions, opts.action) {
 		return fmt.Errorf("--action must be one of %s", strings.Join(actions, ", "))
+	}
+	if opts.evaluator != "" && !slices.Contains(evaluators, opts.evaluator) {
+		return fmt.Errorf("--evaluator must be one of %s", strings.Join(evaluators, ", "))
 	}
 	all, err := r.Hosts()
 	if err != nil {
@@ -78,9 +82,9 @@ func update(r *Repo, names []string, opts updateOptions) error {
 	warnMissing(r, hosts)
 	unreachable := connecting.attach()
 
-	var flake flakeSource
+	build := builder{evaluator: opts.evaluator, certificates: grpcCertificates()}
 	if slices.ContainsFunc(hosts, func(h Host) bool { return h.Deploy.evaluatesRemotely() }) {
-		if flake, err = r.flakeSource(); err != nil {
+		if build.flake, err = r.flakeSource(); err != nil {
 			return err
 		}
 	}
@@ -104,7 +108,7 @@ func update(r *Repo, names []string, opts updateOptions) error {
 			}
 			t := b.tasks[i]
 			b.start(t)
-			errs[i] = rebuild(r, host, flake, unreachable, opts.action,
+			errs[i] = rebuild(r, host, build, unreachable, opts.action,
 				filepath.Join(logs, host.Name+".log"), b.output(t))
 			b.finish(t, errs[i])
 		})
@@ -161,7 +165,7 @@ func checkUpdate(hosts []Host, action string) error {
 // rebuild builds the system of a host and activates it. The output of
 // the commands goes to the log and to progress.
 func rebuild(
-	r *Repo, host Host, flake flakeSource, unreachable []string, action, logPath string, progress io.Writer,
+	r *Repo, host Host, builder builder, unreachable []string, action, logPath string, progress io.Writer,
 ) error {
 	log, err := os.Create(logPath)
 	if err != nil {
@@ -182,7 +186,7 @@ func rebuild(
 		return cmd.Run()
 	}
 
-	build := buildSteps(host, flake)
+	build := builder.steps(host)
 	last := len(build) - 1
 	for _, step := range build[:last] {
 		if err := run(output, step); err != nil {

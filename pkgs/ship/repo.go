@@ -34,6 +34,9 @@ type Deploy struct {
 	// BuildOn is the ssh destination of the machine that builds the
 	// system. Empty means this machine.
 	BuildOn string `json:"buildOn"`
+	// Evaluator is the program that evaluates the system, iets or nix.
+	// Empty means iets.
+	Evaluator string `json:"evaluator"`
 	// Send is what BuildOn gets: the derivations that this machine
 	// evaluated, the flake to evaluate itself, or the flake with all
 	// its inputs. A flake with inputs that only exist here is always

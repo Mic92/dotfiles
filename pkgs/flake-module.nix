@@ -69,6 +69,7 @@ in
     # Installs and deploys the machines of this repository
     ship = pkgs.callPackage ./ship {
       inherit (inputs'.secret-bunker-iroh) secret-bunker-iroh;
+      iets = inputs'.iets.default;
     };
   }
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {

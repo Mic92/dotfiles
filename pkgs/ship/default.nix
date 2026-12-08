@@ -4,6 +4,7 @@
   makeWrapper,
   golangci-lint,
   gnutar,
+  iets,
   nixos-anywhere,
   openssh,
   secret-bunker-iroh,
@@ -35,6 +36,7 @@ buildGoModule {
     wrapProgram $out/bin/ship --prefix PATH : ${
       lib.makeBinPath [
         gnutar
+        iets
         nixos-anywhere
         openssh
         secret-bunker-iroh

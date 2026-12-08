@@ -308,6 +308,8 @@ Without a host, every host is updated that is not marked as explicit.`,
 	}
 	cmd.Flags().StringVar(&opts.tag, "tag", "", "update the hosts with this tag")
 	cmd.Flags().StringVar(&opts.action, "action", "switch", "switch, boot, test or dry-activate")
+	cmd.Flags().StringVar(&opts.evaluator, "evaluator", "",
+		"iets or nix, what evaluates a system instead of deploy.evaluator")
 	cmd.Flags().BoolVarP(&opts.verbose, "verbose", "v", false, "show the output of the builds")
 
 	return cmd
