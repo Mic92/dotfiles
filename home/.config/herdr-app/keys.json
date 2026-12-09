@@ -1,5 +1,9 @@
 {
   "global": {
+    "ctrl-=": "app.zoom_in",
+    "ctrl-+": "app.zoom_in",
+    "ctrl--": "app.zoom_out",
+    "ctrl-0": "app.zoom_reset",
     "ctrl-space": "mod.open:tmux-prefix"
   },
   "terminal": {
