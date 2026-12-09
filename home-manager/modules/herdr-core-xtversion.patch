@@ -1,0 +1,107 @@
+From cce68ee8b1c32d1af145ff06b1cbce976c0dfd75 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?J=C3=B6rg=20Thalheim?= <joerg@thalheim.io>
+Date: Wed, 9 Dec 2026 09:37:32 +0000
+Subject: [PATCH] xtversion: mark replies as herdr-core
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Terminals report TERM_PROGRAM=ghostty so programs enable Ghostty
+features, which also makes the XTVERSION reply identical to Ghostty's.
+A shell can then not tell that it already runs inside herdr-core, which
+matters over ssh where no environment variable reaches it, and it ends
+up starting a nested multiplexer whose prefix the outer one swallows.
+
+Append "(herdr-core)" after the identity: prefix matches on
+"ghostty <version>" keep working.
+
+Signed-off-by: Jörg Thalheim <joerg@thalheim.io>
+---
+ crates/herdr-core/src/api.rs     | 2 +-
+ crates/herdr-core/src/api/run.rs | 8 +++++++-
+ crates/herdr-core/src/kept.rs    | 2 +-
+ crates/herdr-core/src/runtime.rs | 2 +-
+ crates/herdr-core/tests/run.rs   | 2 +-
+ 5 files changed, 11 insertions(+), 5 deletions(-)
+
+diff --git a/crates/herdr-core/src/api.rs b/crates/herdr-core/src/api.rs
+index 9647c1b..e72b316 100644
+--- a/crates/herdr-core/src/api.rs
++++ b/crates/herdr-core/src/api.rs
+@@ -38,7 +38,7 @@ use put::*;
+ pub use put::{begin_read, forget_puts};
+ mod waiting;
+ use run::*;
+-pub(crate) use run::{child_env, not_stopping, tail, terminal_env, terminal_identity};
++pub(crate) use run::{child_env, not_stopping, tail, terminal_env, terminal_identity, xtversion};
+ pub use types::*;
+ use waiting::*;
+ 
+diff --git a/crates/herdr-core/src/api/run.rs b/crates/herdr-core/src/api/run.rs
+index 12e4c18..d0b1a8e 100644
+--- a/crates/herdr-core/src/api/run.rs
++++ b/crates/herdr-core/src/api/run.rs
+@@ -155,7 +155,7 @@ pub(super) async fn start(
+         };
+         let id = st.reg.create(new, now_ms())?;
+         let mut screen = ghostty_vt::Terminal::new(cols, rows, settings.history_bytes());
+-        screen.set_xtversion(&identity);
++        screen.set_xtversion(&xtversion(&identity));
+         if let Some(display) = &p.display {
+             display.apply(&mut screen);
+         }
+@@ -225,6 +225,12 @@ pub(crate) fn terminal_env(
+     (env, scope)
+ }
+ 
++/// The XTVERSION reply: the identity programs see, marked as herdr-core so a
++/// shell can tell, even across ssh, that it already runs in a multiplexer.
++pub(crate) fn xtversion(identity: &str) -> String {
++    format!("{identity} (herdr-core)").trim().to_string()
++}
++
+ pub(crate) fn terminal_identity(env: &BTreeMap<String, String>) -> String {
+     format!(
+         "{} {}",
+diff --git a/crates/herdr-core/src/kept.rs b/crates/herdr-core/src/kept.rs
+index c5ba5e6..4f7f0c8 100644
+--- a/crates/herdr-core/src/kept.rs
++++ b/crates/herdr-core/src/kept.rs
+@@ -150,7 +150,7 @@ impl Core {
+                 }
+                 screen
+             });
+-            screen.set_xtversion(&identity);
++            screen.set_xtversion(&crate::api::xtversion(&identity));
+             st.screens.insert(id, screen);
+             // Claim and queue the snapshot before sending: a slow holder never gets a second spawn.
+             // If a crash leaves the spawn unrecorded, the next start kills it.
+diff --git a/crates/herdr-core/src/runtime.rs b/crates/herdr-core/src/runtime.rs
+index 2fb6421..1c38b99 100644
+--- a/crates/herdr-core/src/runtime.rs
++++ b/crates/herdr-core/src/runtime.rs
+@@ -519,7 +519,7 @@ impl Core {
+             };
+             let exact = saved.is_some();
+             let mut screen = saved.unwrap_or_else(|| Screen::new(h.cols, h.rows, self.history_bytes()));
+-            screen.set_xtversion(&st.reg.terminals[&id].identity);
++            screen.set_xtversion(&crate::api::xtversion(&st.reg.terminals[&id].identity));
+             let replay_from =
+                 if exact { h.saved_offset.saturating_sub(h.raw_offset).min(tail.len() as u64) as usize } else { 0 };
+             // Through a relay, like live output, so requests the screen doesn't keep are seen.
+diff --git a/crates/herdr-core/tests/run.rs b/crates/herdr-core/tests/run.rs
+index edb5e84..cdfc9d9 100644
+--- a/crates/herdr-core/tests/run.rs
++++ b/crates/herdr-core/tests/run.rs
+@@ -58,7 +58,7 @@ fn xtversion_matches_the_programs_terminal_identity() {
+         printf '\033[>0q'
+         reply=$(dd bs=256 count=1 2>/dev/null)
+         stty sane
+-        expected=$(printf '\033P>|%s%s\033\\' "$TERM_PROGRAM" "${TERM_PROGRAM_VERSION:+ $TERM_PROGRAM_VERSION}")
++        expected=$(printf '\033P>|%s%s (herdr-core)\033\\' "$TERM_PROGRAM" "${TERM_PROGRAM_VERSION:+ $TERM_PROGRAM_VERSION}")
+         if [ "$reply" = "$expected" ]; then printf 'matched'; else printf 'unexpected XTVERSION reply'; fi
+         printf ' version=%s\n' "$TERM_PROGRAM_VERSION"
+     "#;
+-- 
+2.56.0
+

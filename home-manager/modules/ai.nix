@@ -45,7 +45,12 @@ let
   # home/.config/herdr-app/layouts/mic92.json.
   herdrAppSrc = aiTools.herdr-app.src;
   # mods/copy-mode's ctrl-v needs a rectangular terminal.select.
-  herdrApp = aiTools.herdr-app.overrideAttrs (old: {
+  # zsh reads the XTVERSION reply to skip auto-starting herdr/tmux, also
+  # over ssh.
+  herdrCore = aiTools.herdr-core.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./herdr-core-xtversion.patch ];
+  });
+  herdrApp = (aiTools.herdr-app.override { herdr-core = herdrCore; }).overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./herdr-app-block-selection.patch ];
   });
   herdrTabs = pkgs.runCommand "herdr-app-tabs-auto" { } ''
@@ -180,7 +185,7 @@ in
     aiTools.jscpd
     herdrApp
     # hc: herdr-app only puts it on its own PATH
-    aiTools.herdr-core
+    herdrCore
     pkgs.pueue
     # interpreter for the pi-agent-extensions nushell tool
     pkgs.nushell

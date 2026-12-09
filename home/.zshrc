@@ -18,10 +18,24 @@ fi
 # - only if herdr/tmux is installed
 # - not in linux ttys
 # - no nested tmux sessions
-# - not in herdr-app (herdr-core terminals), which already multiplexes,
-#   nor in ssh logins from there (LC_* passes through SendEnv/AcceptEnv)
-[[ -n "$HC_TERMINAL_ID" ]] && export LC_HERDR_APP=1
-if [[ "$TERM" != "linux" ]] && [[ "$TERM_PROGRAM" != WezTerm ]] && [[ -z "$TMUX" ]] && [[ -z "$HERDR_ENV" ]] && [[ -z "$LC_HERDR_APP" ]] && [[ "$INSIDE_EMACS" != "vterm" ]] && [[ -z "$STY" ]]; then
+# - not in herdr-app (herdr-core terminals), which already multiplexes;
+#   over ssh only the terminal can tell: our patched herdr-core marks its
+#   XTVERSION reply. DA1, which every terminal answers, ends the wait.
+_in_herdr_core() {
+  [[ -n "$HC_TERMINAL_ID" ]] && return 0
+  [[ -t 0 && -t 1 ]] || return 1
+  local reply c tty_state
+  tty_state=$(stty -g)
+  stty raw -echo
+  printf '\e[>q\e[c'
+  while read -rs -t 1 -k 1 c; do
+    reply+=$c
+    [[ $reply == *$'\e[?'*c ]] && break
+  done
+  stty "$tty_state"
+  [[ $reply == *'(herdr-core)'* ]]
+}
+if [[ "$TERM" != "linux" ]] && [[ "$TERM_PROGRAM" != WezTerm ]] && [[ -z "$TMUX" ]] && [[ -z "$HERDR_ENV" ]] && [[ "$INSIDE_EMACS" != "vterm" ]] && [[ -z "$STY" ]] && ! _in_herdr_core; then
   if [[ -n ${commands[herdr]} ]]; then
     herdr
   elif [[ -n ${commands[tmux]} ]]; then

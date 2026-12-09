@@ -9,8 +9,6 @@ in
   services.openssh = {
     enable = true;
     settings.PasswordAuthentication = false;
-    # Set by zsh in herdr-app so logins from there skip auto-starting herdr.
-    settings.AcceptEnv = [ "LC_HERDR_APP" ];
     # The key is placed at install. It is not a credential, because sshd
     # has to start when the bunker cannot be reached.
     hostKeys = [
