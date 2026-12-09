@@ -5,6 +5,7 @@ import {
   focused,
   hc,
   nextCommand,
+  panes,
   props,
   run,
   setShared,
@@ -14,15 +15,35 @@ import {
 } from "herdr";
 
 // Mirrors the prefix table of ~/.config/herdr/config.toml (itself a port of
-// ~/.tmux.conf), so k closes a pane instead of moving focus; alt-hjkl and
-// the arrows move focus.
+// ~/.tmux.conf), so k closes a pane instead of moving focus; the arrows
+// move focus.
 const REPEAT_MS = 500;
 // Handled here rather than by an app command.
 const LAST_SPACE = "@last-space";
-// The two spaces most recently seen when the prefix was pressed, newest
-// first. Every prefix action passes through here, so this is enough to
-// find the space to go back to.
+const LAST_TAB = "@last-tab";
+const LAST_PANE = "@last-pane";
+const NEXT_PANE = "@next-pane";
+const SWAP_PREV = "@swap-prev";
+const SWAP_NEXT = "@swap-next";
+const POPUP = "@popup";
+// The two spaces, tabs and panes most recently seen when the prefix was
+// pressed, newest first. Every prefix action passes through here, so this
+// is enough to find the one to go back to.
 const SEEN = "tmux-prefix.spaces";
+const SEEN_TAB = "tmux-prefix.tabs";
+const SEEN_PANE = "tmux-prefix.panes";
+
+function remember(key, id) {
+  const seen = shared(key) ?? [];
+  if (id && seen[0] !== id) setShared(key, [id, seen[0]]);
+}
+
+// Panes of the focused tab in layout order, and the focused one's index.
+function tabPanes() {
+  const tab = focused()?.tab;
+  const list = panes().filter((p) => p.tab === tab);
+  return [list, list.findIndex((p) => p.focused)];
+}
 const BINDINGS = [
   ["c", "New tab", "tab.new"],
   ["C", "New space", "space.new"],
@@ -34,6 +55,18 @@ const BINDINGS = [
   ["k", "Close pane", "pane.close"],
   ["&", "Close tab", "tab.close"],
   ["z", "Zoom pane", "pane.zoom"],
+  [";", "Last pane", LAST_PANE],
+  ["o", "Next pane", NEXT_PANE, {}, true],
+  ["{", "Swap with previous pane", SWAP_PREV, {}, true],
+  ["}", "Swap with next pane", SWAP_NEXT, {}, true],
+  ["l", "Last tab", LAST_TAB],
+  [" ", "Next layout", "layout.switch"],
+  [":", "Command palette", "app.palette"],
+  ["]", "Paste", "terminal.paste"],
+  ["t", "Scratch shell", POPUP, { argv: [] }],
+  ["R", "Review (tuicr)", POPUP, {
+    argv: ["sh", "-c", "tuicr --no-update-check -w || tuicr --no-update-check"],
+  }],
   ["n", "Next tab", "tab.next", {}, true],
   ["p", "Previous tab", "tab.prev", {}, true],
   [")", "Next space", "space.next", {}, true],
@@ -83,9 +116,10 @@ export default class TmuxPrefix extends View {
     this.repeat = false;
     this.generation = 0;
     this.all = false;
-    const here = focused()?.space;
-    const seen = shared(SEEN) ?? [];
-    if (here && seen[0] !== here) setShared(SEEN, [here, seen[0]]);
+    const here = focused();
+    remember(SEEN, here?.space);
+    remember(SEEN_TAB, here?.tab);
+    remember(SEEN_PANE, here?.pane);
     // The mod-specific key binding beats the global opener while we're open.
     cx.spawn(async (cx) => {
       for (;;) {
@@ -110,6 +144,62 @@ export default class TmuxPrefix extends View {
       if (result.code !== 0) console.log(`tmux-prefix: ${result.stderr}`);
     });
     this.dismiss();
+  }
+
+  // A throwaway terminal peeking over the tab, like tmux's display-popup.
+  popup(argv, cx) {
+    this.generation++;
+    const args = ["run", "--bg", "--json", "--rm", "--no-parent"];
+    const cwd = focused()?.cwd;
+    if (cwd) args.push("--cwd", cwd);
+    const pending = hc([...args, ...argv]);
+    cx.spawn(async () => {
+      const result = await pending;
+      if (result.code !== 0) console.log(`tmux-prefix: ${result.stderr}`);
+      else {run("terminal.peek", {
+          terminal: JSON.parse(result.stdout).address,
+        });}
+      this.dismiss();
+    });
+  }
+
+  // Runs a binding's command; false when there is nothing to do.
+  act(command, args, cx) {
+    const last = (key) => (shared(key) ?? [])[1];
+    const [list, i] = tabPanes();
+    const step = (by) => list[(i + by + list.length) % list.length]?.pane;
+    switch (command) {
+      case LAST_SPACE: {
+        const id = last(SEEN);
+        if (spaces().some((s) => s.id === id)) run("space.select", { id });
+        return;
+      }
+      case LAST_TAB: {
+        const id = last(SEEN_TAB);
+        if (spaces().some((s) => s.tabs.some((t) => t.id === id))) {
+          run("tab.select", { id });
+        }
+        return;
+      }
+      case LAST_PANE: {
+        const pane = last(SEEN_PANE);
+        if (list.some((p) => p.pane === pane)) run("pane.focus", { pane });
+        return;
+      }
+      case NEXT_PANE:
+        if (list.length > 1) run("pane.focus", { pane: step(1) });
+        return;
+      case SWAP_PREV:
+      case SWAP_NEXT:
+        if (list.length > 1 && i >= 0) {
+          run("pane.swap", { target: step(command === SWAP_NEXT ? 1 : -1) });
+        }
+        return;
+      case POPUP:
+        return this.popup(args.argv, cx);
+      default:
+        run(command, args);
+    }
   }
 
   sendPrefix(cx) {
@@ -140,15 +230,9 @@ export default class TmuxPrefix extends View {
       return this.dismiss();
     }
     const [, , command, args = {}, repeatable = false] = binding;
-    if (!repeatable) this.dismiss();
-    if (command === LAST_SPACE) {
-      const last = (shared(SEEN) ?? [])[1];
-      if (spaces().some((s) => s.id === last)) {
-        run("space.select", { id: last });
-      }
-      return;
-    }
-    run(command, args);
+    // The popup closes itself once its terminal exists.
+    if (!repeatable && command !== POPUP) this.dismiss();
+    this.act(command, args, cx);
     if (repeatable) {
       this.repeat = true;
       const generation = ++this.generation;
@@ -185,7 +269,9 @@ export default class TmuxPrefix extends View {
         v_flex().h(280).min_h(0).overflow_y_scrollbar().children(
           rows.map(([key, label, , , repeatable]) =>
             h_flex().h(20).flex_none().items_center().gap(12).child(
-              div().w(40).text_color(t.accent).child(key),
+              div().w(40).text_color(t.accent).child(
+                key === " " ? "space" : key,
+              ),
             )
               .child(div().flex_1().child(label)).child(
                 div().text_color(t.dim).child(repeatable ? "repeat" : ""),
