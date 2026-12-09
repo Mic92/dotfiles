@@ -18,8 +18,10 @@ fi
 # - only if herdr/tmux is installed
 # - not in linux ttys
 # - no nested tmux sessions
-# - not in herdr-app (herdr-core terminals), which already multiplexes
-if [[ "$TERM" != "linux" ]] && [[ "$TERM_PROGRAM" != WezTerm ]] && [[ -z "$TMUX" ]] && [[ -z "$HERDR_ENV" ]] && [[ -z "$HC_TERMINAL_ID" ]] && [[ "$INSIDE_EMACS" != "vterm" ]] && [[ -z "$STY" ]]; then
+# - not in herdr-app (herdr-core terminals), which already multiplexes,
+#   nor in ssh logins from there (LC_* passes through SendEnv/AcceptEnv)
+[[ -n "$HC_TERMINAL_ID" ]] && export LC_HERDR_APP=1
+if [[ "$TERM" != "linux" ]] && [[ "$TERM_PROGRAM" != WezTerm ]] && [[ -z "$TMUX" ]] && [[ -z "$HERDR_ENV" ]] && [[ -z "$LC_HERDR_APP" ]] && [[ "$INSIDE_EMACS" != "vterm" ]] && [[ -z "$STY" ]]; then
   if [[ -n ${commands[herdr]} ]]; then
     herdr
   elif [[ -n ${commands[tmux]} ]]; then
