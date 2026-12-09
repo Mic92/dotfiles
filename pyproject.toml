@@ -50,6 +50,8 @@ exclude = ["zsh/*", "gdb/*", "home/.gdbinit-gef.py"]
 "machines/eve/modules/paperless-perms/paperless_perms/apps.py" = ["PLC0415"]
 # Standalone script, not a package
 "nixosModules/niri/kwallet-tpm/kwallet-tpm-unlock.py" = ["INP001"]
+# Standalone script that indexes the knot for its homepage
+"machines/eve/modules/tangled/index.py" = ["INP001", "T201"]
 # Standalone script run by the bunker generator of the iroh-ssh key
 "bunker/iroh-ssh-keygen.py" = ["INP001"]
 # Standalone script run at build time to generate herdr plugins.json

@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   self,
   ...
 }:
@@ -16,6 +17,13 @@ let
     "joerg.thalheim.io"
     "mic92.thalheim.io"
   ];
+
+  # Shown on the knot's homepage.
+  ownerHandle = "mic92.thalheim.io";
+
+  index = pkgs.writers.writePython3Bin "tangled-index" { doCheck = false; } (
+    builtins.readFile ./index.py
+  );
 
   pdsPort = 3000;
   knotAddr = "127.0.0.1:5555";
@@ -96,6 +104,42 @@ in
     credentials = [ "tack-env@nixbot" ];
     restartUnits = [ "tack" ];
   };
+  # Static user, so that nginx can read the homepage from the state directory.
+  users.users.tangled-index = {
+    isSystemUser = true;
+    group = "tangled-index";
+  };
+  users.groups.tangled-index = { };
+
+  systemd.services.tangled-index = lib.mkIf (ownerDid != null) {
+    description = "Index the repositories of the knot for its homepage";
+    after = [ "knot-rs.service" ];
+    environment = {
+      KNOT_URL = "http://${knotAddr}";
+      KNOT_HOST = "knot.thalheim.io";
+      KNOT_SSH_PORT = "2222";
+      OWNER_DID = ownerDid;
+      OWNER_HANDLE = ownerHandle;
+    };
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = lib.getExe index;
+      User = "tangled-index";
+      Group = "tangled-index";
+      StateDirectory = "tangled-index";
+      StateDirectoryMode = "0755";
+    };
+  };
+
+  # Each run is one listRepos request unless a repo changed.
+  systemd.timers.tangled-index = lib.mkIf (ownerDid != null) {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "30s";
+      OnUnitInactiveSec = "1min";
+    };
+  };
+
   systemd.services.tack.environment.TACK_BUILDKITE_API_URL = "https://nixbot.thalheim.io/buildkite";
 
   services.nginx.virtualHosts = {
@@ -122,6 +166,10 @@ in
       forceSSL = true;
       useACMEHost = "thalheim.io";
       locations."/" = proxy knotAddr;
+      locations."= /" = {
+        root = "/var/lib/tangled-index";
+        tryFiles = "/index.html =404";
+      };
       # Git pushes and LFS uploads go through here.
       extraConfig = "client_max_body_size 0;";
     };

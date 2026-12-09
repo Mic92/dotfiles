@@ -76,7 +76,7 @@
     ./modules/storagebox.nix
     ./modules/step-ca/default.nix
     ./modules/syncthing.nix
-    ./modules/tangled.nix
+    ./modules/tangled
     ./modules/teamspeak.nix
     ./modules/telegraf.nix
     ./modules/freshrss
