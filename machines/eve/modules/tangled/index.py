@@ -46,12 +46,12 @@ PAGE = """<!DOCTYPE html>
 <title>{host}</title>
 <style>
 html {{
-  background: #58a838 url(data:image/png;base64,{world}) 0 0 / {world_width}px;
+  background: #eef3fa url({world}) 0 0 / {world_width}px fixed;
   image-rendering: pixelated;
 }}
 /* Night falls on the overworld in dark mode. */
 @media (prefers-color-scheme: dark) {{
-  html {{ background-color: #3a4a9c; background-blend-mode: multiply; }}
+  html {{ background-color: #5a6ab4; background-blend-mode: multiply; }}
 }}
 body {{
   --paper: light-dark(#f3e7c4, #20263a);
@@ -65,7 +65,7 @@ body {{
   color: var(--ink); font: 1rem/1.5 ui-monospace, Menlo, Consolas, monospace;
 }}
 /* A parchment notice board by day, a lantern-lit one by night. */
-main {{
+main, .talk {{
   padding: 1rem 1.5rem; background: var(--paper);
   border: 3px solid var(--edge); border-radius: 4px;
   box-shadow: 0 0 0 3px #1b140c, inset 0 0 0 2px var(--inset);
@@ -84,42 +84,391 @@ article:hover::before, article:focus-within::before {{
   content: "\03BB"; position: absolute; left: -1.5rem; color: var(--link); font-weight: bold;
 }}
 small {{ color: var(--muted); font-size: .85rem; }}
+main {{ position: relative; }}
+h1 button {{
+  margin-left: auto; padding: 0 .5rem; cursor: pointer;
+  font: inherit; font-size: .85rem; font-weight: normal;
+  color: var(--link); background: none; border: 2px solid var(--edge);
+}}
+main.rolled > :not(h1) {{ display: none; }}
+main.rolled h1 {{ margin: 0; }}
+canvas {{ position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }}
+/* What the traveller finds on arriving somewhere. */
+.talk {{
+  position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%);
+  width: min(36rem, calc(100% - 2rem)); box-sizing: border-box;
+}}
+.talk[hidden] {{ display: none; }}
+.talk p {{ margin: .25rem 0 .5rem; }}
 </style>
 </head>
 <body>
 <main>
-<h1><img src="data:image/png;base64,{flake}" alt="">{host}</h1>
+<h1><img src="{flake}" alt="">{host}</h1>
 <p>Git repositories of <a href="https://tangled.org/{handle}">{handle}</a></p>
 <pre>git clone https://{host}/{handle}/&lt;name&gt;
 git clone ssh://git@{host}:{ssh_port}/{handle}/&lt;name&gt;</pre>
 {rows}
 </main>
+<script type="application/json" id="world">{game}</script>
+<script>{script}</script>
 </body>
 </html>
 """
 
+SCRIPT = r"""
+(() => {
+  const world = JSON.parse(document.getElementById("world").textContent);
+  const { cols, rows, tile, places } = world;
+  const mod = (n, m) => ((n % m) + m) % m;
+  const blocked = (x, y) => world.blocked[mod(y, rows)][mod(x, cols)] === "#";
+  const placeAt = (x, y) =>
+    places.find((p) => mod(x - p.x, cols) < p.size && mod(y - p.y, rows) < p.size);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const main = document.querySelector("main");
+  const canvas = document.createElement("canvas");
+  document.body.prepend(canvas);
+  const ctx = canvas.getContext("2d");
+  const hero = new Image();
+  hero.src = world.hero;
+  const talk = document.createElement("aside");
+  talk.className = "talk";
+  talk.hidden = true;
+  document.body.append(talk);
+  const hint = document.createElement("small");
+  hint.textContent = "Click the map to wander off. ";
+  main.append(hint);
+  // The notice board covers a good part of the map; it rolls up like a scroll.
+  const roll = document.createElement("button");
+  roll.textContent = "roll up";
+  roll.addEventListener("click", () => {
+    roll.textContent = main.classList.toggle("rolled") ? "unroll" : "roll up";
+  });
+  main.querySelector("h1").append(roll);
+
+  // The traveller starts next to the notice board.
+  let at = [Math.max(1, Math.floor(main.getBoundingClientRect().left / tile) - 3), 7];
+  while (blocked(...at)) at[0]++;
+  let steps = [];  // [dx, dy] still to walk
+  let progress = 0;  // how far into steps[0]
+  let prints = [];
+  let pointed = null;
+  const flakes = Array.from({ length: still ? 0 : 80 }, () => ({
+    x: Math.random(), y: Math.random(), fall: 0.02 + Math.random() * 0.04,
+    sway: Math.random() * 6, size: Math.random() < 0.3 ? 4 : 2,
+  }));
+
+  // Shortest way over the map, which wraps around like the background does.
+  function route(from, to) {
+    const key = (x, y) => mod(y, rows) * cols + mod(x, cols);
+    const seen = new Map([[key(...from), null]]);
+    const queue = [from];
+    for (const [x, y] of queue) {
+      if (key(x, y) === key(...to)) {
+        const path = [];
+        for (let hop = seen.get(key(x, y)); hop; hop = seen.get(hop.from)) path.unshift(hop.step);
+        return path;
+      }
+      for (const step of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const next = [mod(x + step[0], cols), mod(y + step[1], rows)];
+        if (seen.has(key(...next)) || blocked(...next)) continue;
+        seen.set(key(...next), { from: key(x, y), step });
+        queue.push(next);
+      }
+    }
+    return [];
+  }
+
+  function arrive() {
+    const place = placeAt(...at);
+    if (!place) return;
+    const title = document.createElement("h2");
+    title.textContent = place.title;
+    const text = document.createElement("p");
+    text.textContent = place.text;
+    const link = document.createElement("a");
+    link.href = place.url;
+    link.textContent = "\u03bb enter";
+    talk.replaceChildren(title, text, link);
+    talk.hidden = false;
+  }
+
+  const tileOf = (event) =>
+    [mod(Math.floor(event.clientX / tile), cols), mod(Math.floor(event.clientY / tile), rows)];
+  const onMap = (event) => !event.target.closest("main, .talk");
+
+  addEventListener("pointermove", (event) => {
+    pointed = onMap(event) ? placeAt(...tileOf(event)) : null;
+    document.documentElement.style.cursor = pointed ? "pointer" : "";
+  });
+  addEventListener("click", (event) => {
+    if (!onMap(event)) return;
+    talk.hidden = true;
+    const to = tileOf(event);
+    if (blocked(...to)) return;
+    // Finish the step under way, then head for the new goal.
+    const under = steps.slice(0, 1);
+    const from = under.length ? [at[0] + under[0][0], at[1] + under[0][1]] : at;
+    steps = under.concat(route(from, to));
+  });
+  addEventListener("keydown", (event) => {
+    if (event.key === "Escape") talk.hidden = true;
+  });
+  // Pointing at a repository in the list shows where it lives.
+  for (const article of document.querySelectorAll("article")) {
+    const place = places.find((p) => p.url === article.querySelector("a").href);
+    article.addEventListener("pointerenter", () => { pointed = place; });
+    article.addEventListener("pointerleave", () => { pointed = null; });
+  }
+
+  function label(place, left, top) {
+    ctx.font = "bold 12px ui-monospace, Menlo, Consolas, monospace";
+    const width = ctx.measureText(place.title).width + 12;
+    const x = Math.round(left + (place.x + place.size / 2) * tile - width / 2);
+    const y = Math.round(top + place.y * tile - 26);
+    ctx.fillStyle = "#3b2a1a";
+    ctx.fillRect(x - 2, y - 2, width + 4, 24);
+    ctx.fillStyle = "#f3e7c4";
+    ctx.fillRect(x, y, width, 20);
+    ctx.fillStyle = "#3b2a1a";
+    ctx.fillText(place.title, x + 6, y + 14);
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const passed = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (steps.length) progress += passed * 7;
+    while (progress >= 1 && steps.length) {
+      prints.push({ x: at[0], y: at[1], since: now });
+      at = [mod(at[0] + steps[0][0], cols), mod(at[1] + steps[0][1], rows)];
+      steps.shift();
+      progress = steps.length ? progress - 1 : 0;
+      if (!steps.length) arrive();
+    }
+    prints = prints.filter((print) => now - print.since < 8000);
+
+    const scale = devicePixelRatio || 1;
+    if (canvas.width !== innerWidth * scale || canvas.height !== innerHeight * scale) {
+      canvas.width = innerWidth * scale;
+      canvas.height = innerHeight * scale;
+    }
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.imageSmoothingEnabled = false;
+    const [dx, dy] = steps[0] ?? [0, 0];
+    const bob = steps.length && Math.floor(now / 120) % 2 ? 3 : 0;
+    // The background repeats, and so does everything that lives on it.
+    for (let left = -cols * tile; left < innerWidth; left += cols * tile) {
+      for (let top = -rows * tile; top < innerHeight; top += rows * tile) {
+        for (const print of prints) {
+          ctx.fillStyle = `rgba(82, 119, 195, ${0.6 * (1 - (now - print.since) / 8000)})`;
+          ctx.fillRect(left + print.x * tile + 6, top + print.y * tile + 12, 3, 3);
+          ctx.fillRect(left + print.x * tile + 15, top + print.y * tile + 18, 3, 3);
+        }
+        ctx.drawImage(
+          hero,
+          Math.round(left + (at[0] + dx * progress) * tile),
+          Math.round(top + (at[1] + dy * progress) * tile) - 6 - bob,
+          tile, tile,
+        );
+        if (pointed) label(pointed, left, top);
+      }
+    }
+    ctx.fillStyle = "#fff";
+    for (const flake of flakes) {
+      flake.y = (flake.y + flake.fall * passed * 3) % 1;
+      const x = flake.x * innerWidth + Math.sin(now / 1500 + flake.sway) * 12;
+      ctx.fillRect(Math.round(x), Math.round(flake.y * innerHeight), flake.size, flake.size);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+"""
+
 PALETTE = {
     ".": "000000",  # transparent
-    "A": "5277c3", "B": "7ebae4",  # Nix
-    "g": "58a838", "G": "48902c", "l": "70c048",  # grass
-    "t": "1f6b2a", "T": "2f8c36", "h": "58b848", "b": "6b4423",  # tree
-    "d": "2858b8", "w": "3878d8", "W": "68a8f0",  # water
-    "s": "e8d088", "S": "c8b068",  # sand
-    "m": "8a8a92", "M": "5c5c68", "n": "f0f0f8",  # mountain
+    "A": "5277c3", "B": "7ebae4",  # Nix; also deep water
+    "s": "eef3fa", "S": "d5dff0", "x": "ffffff",  # snow
+    "t": "1f5a3a", "T": "2f7a4a", "b": "6b4423",  # pine
+    "i": "a9d3f0", "I": "d2ebfb",  # ice
+    "p": "c9d6e8", "P": "aebcd2",  # pebbles
+    "m": "7c8494", "M": "565d6e", "k": "2b2233",  # rock, outlines
     "r": "c83828", "R": "902018", "c": "f0e0b0", "D": "5a3a1a",  # cottage
+    "y": "ffd75a", "g": "e8b830", "G": "a87818", "f": "f2c9a0",  # light, gold, skin
 }  # fmt: skip
 TILE = 8
 TILES = {
-    "grass": "gggggggg ggGggggg gggggggg gggggglg gggggggg gGgggggg ggggGggg gggggggg",
-    "meadow": "gggggggg gggggggg gggglggg gggggggg gggggggg ggGggggg gggggggg gggggggg",
-    "tree": "ggtttggg gtThTtgg tThTTTtg tTTTTTtg tTTTTttg gttttttg gggbbggg gggbbggg",
-    "deep": "dddddddd dddddddd ddwwdddd dddddddd dddddddd ddddddww dddddddd dddddddd",
-    "water": "wwwwwwww wWWwwwww wwwwwwww wwwwwWWw wwwwwwww wwwwwwww wWWwwwww wwwwwwww",
-    "sand": "ssssssss ssSsssss ssssssss sssssSss ssssssss sSssssss ssssssSs ssssssss",
-    "mountain": "gggnnggg ggnnnMgg ggmnmMgg gmmmmMMg gmmmmMMg mmmmmMMM mmmmmMMM mmmmmMMM",
-    "cottage": "gggggggg ggrrrrgg grrrrrrg RRRRRRRR gccccccg gccDDccg gccDDccg gggggggg",
-    "nixcottage": "gggggggg ggBBBBgg gBBBBBBg AAAAAAAA gccccccg gccDDccg gccDDccg gggggggg",
+    "snow": "ssssssss ssSsssss ssssssss ssssssxs ssssssss sSssssss ssssSsss ssssssss",
+    "drift": "ssssssss ssssssss ssssxsss ssssssss ssssssss ssSsssss ssssssss ssssssss",
+    "pine": "sssxxsss sssttsss ssxTtxss sstTTtss sxTTTtxs stTTTTts sssbbsss sssbbsss",
+    "deep": "AAAAAAAA AAAAAAAA AABBAAAA AAAAAAAA AAAAAAAA AAAAAABB AAAAAAAA AAAAAAAA",
+    "ice": "iiiiiiii iIIiiiii iiiiiBii iiiiBiii iiiiiiii iiiiiIIi iBiiiiii iiiiiiii",
+    "shore": "pppppppp ppPppppp pppppppp pppppPpp pppppppp pPpppppp ppppppPp pppppppp",
+    "mountain": "sssxxsss ssxxxMss ssmxmMss smmmmMMs smmmmMMs mmmmmMMM mmmmmMMM mmmmmMMM",
+    "cottage": "ssssssss ssxxxxss sxrrrrxs RRRRRRRR sccccccs scyDDccs sccDDccs ssssssss",
+    "nixcottage": "ssssssss ssxxxxss sxBBBBxs AAAAAAAA sccccccs scyDDccs sccDDccs ssssssss",
 }
+HERO: list[str] = [
+    "..kkkk..",
+    ".kffffk.",
+    ".kffffk.",
+    "..AAAA..",
+    ".ABAABA.",
+    "..AAAA..",
+    "..b..b..",
+    "..b..b..",
+]
+# Places on the map that stand for projects living elsewhere. Each is two
+# tiles wide and high.
+LANDMARKS = [
+    {
+        "title": "nixos-anywhere",
+        "url": "https://github.com/nix-community/nixos-anywhere",
+        "text": "A portal hums in the snow. Step through and you wake up on"
+        " some far-away machine, freshly installed.",
+        "sprite": """
+            ....mmmmmmmm....
+            ...mMMMMMMMMm...
+            ..mMMBBBBBBMMm..
+            .mMMBBAAAABBMMm.
+            .mMBBAABBAABBMm.
+            .mMBAABBBBAABMm.
+            .mMBABBxxBBABMm.
+            .mMBABxxxxBABMm.
+            .mMBABxxxxBABMm.
+            .mMBABBxxBBABMm.
+            .mMBAABBBBAABMm.
+            .mMBBAABBAABBMm.
+            .mMBBBAAAABBBMm.
+            .mMBBBBBBBBBBMm.
+            .mMMBBBBBBBBMMm.
+            .MMMMMMMMMMMMMM.
+        """,
+    },
+    {
+        "title": "disko",
+        "url": "https://github.com/nix-community/disko",
+        "text": "Somebody hung a mirror ball out here. Disks come to get"
+        " partitioned, declaratively, and nobody leaves unformatted.",
+        "sprite": """
+            ................
+            .......kk.......
+            .......kk.......
+            .....kkkkkk.....
+            ....kxImxImk....
+            ...kmxImxImxk...
+            ...kImxImxImk...
+            ...kxImxImxIk...
+            ...kmxImxImxk...
+            ....kmxImxIk....
+            .....kkkkkk.....
+            ..r..........B..
+            .....y....r.....
+            ..B.....y.....y.
+            .......B...r....
+            ................
+        """,
+    },
+    {
+        "title": "sops-nix",
+        "url": "https://github.com/Mic92/sops-nix",
+        "text": "A locked chest. It only opens for machines that bring the"
+        " right key, and it will not tell you what is inside.",
+        "sprite": """
+            ................
+            ................
+            ..kkkkkkkkkkkk..
+            .kbbbbbbbbbbbbk.
+            .kbGGGGGGGGGGbk.
+            .kbbbbbbbbbbbbk.
+            .kkkkkkkkkkkkkk.
+            .kbbbbbggbbbbbk.
+            .kbbbbgkkgbbbbk.
+            .kGGGGgkkgGGGGk.
+            .kbbbbbggbbbbbk.
+            .kbbbbbbbbbbbbk.
+            .kbbbbbbbbbbbbk.
+            .kkkkkkkkkkkkkk.
+            ................
+            ................
+        """,
+    },
+    {
+        "title": "harmonia",
+        "url": "https://github.com/nix-community/harmonia",
+        "text": "A golden harp plays by itself. Whoever asks it nicely gets"
+        " served a store path, already built.",
+        "sprite": """
+            ................
+            ....gg..........
+            ...gGgg.........
+            ...gG.ggg.......
+            ...gG.M.ggg.....
+            ...gG.M.M.gg....
+            ...gG.M.M.Mgg...
+            ...gG.M.M.M.gg..
+            ...gG.M.M.M.Mg..
+            ...gG.M.M.M.gg..
+            ...gG.M.M.Mgg...
+            ...gG.M.M.gg....
+            ...gGgggggg.....
+            ..gGGGGGGg......
+            ..gggggggg......
+            ................
+        """,
+    },
+    {
+        "title": "nixpkgs-review",
+        "url": "https://github.com/Mic92/nixpkgs-review",
+        "text": "The watchtower on the road to nixpkgs. The lookout builds"
+        " every pull request that passes before waving it through.",
+        "sprite": """
+            .......rr.......
+            ......rrrr......
+            .....rrrrrr.....
+            ....RRRRRRRR....
+            .....mmmmmm.....
+            .....mkymkm.....
+            .....mmmmmm.....
+            .....mMmmMm.....
+            .....mmmmmm.....
+            .....mmkymm.....
+            .....mmmmmm.....
+            .....mMmmMm.....
+            .....mmmmmm.....
+            ....mmmDDmmm....
+            ....mmmDDmmm....
+            ....MMMMMMMM....
+        """,
+    },
+    {
+        "title": "nixbot",
+        "url": "https://github.com/Mic92/nixbot",
+        "text": "A tireless little robot. It builds every commit that"
+        " wanders by and reports back, green or red.",
+        "sprite": """
+            .......kk.......
+            .......kk.......
+            ....kkkkkkkk....
+            ...kmmmmmmmmk...
+            ...kmBBmmBBmk...
+            ...kmBBmmBBmk...
+            ...kmmmmmmmmk...
+            ...kmmkkkkmmk...
+            ....kkkkkkkk....
+            ..kkMMMMMMMMkk..
+            .kmkMMyMMMMMkmk.
+            .kmkMMMMMMMMkmk.
+            .kk.kMMMMMMk.kk.
+            ....kmk..kmk....
+            ....kmk..kmk....
+            ...kkkk..kkkk...
+        """,
+    },
+]
 # The Nix logo, traced from the 32x32 icon of nixos-icons.
 SNOWFLAKE = [
     "........AA.....BBB....BB........",
@@ -153,10 +502,11 @@ SNOWFLAKE = [
 ]
 WORLD_W, WORLD_H = 64, 48  # in tiles
 # Terrain by height, from the sea floor up.
-SHORE = [(0.36, "deep"), (0.42, "water"), (0.45, "sand")]
+SHORE = [(0.36, "deep"), (0.42, "ice"), (0.45, "shore")]
 PEAKS = 0.66
 WOODS = 0.58
-MEADOWS = ["grass", "meadow"]
+MEADOWS = ["snow", "drift"]
+BLOCKED = {"deep", "mountain"}
 ZOOM = 3
 
 
@@ -177,8 +527,7 @@ def noise(rng: random.Random, cell: int) -> list[list[float]]:
     return [[at(x, y) for x in range(WORLD_W)] for y in range(WORLD_H)]
 
 
-def world(repos: list[dict[str, Any]]) -> list[str]:
-    """Lay out the overworld; it only changes when a repository comes or goes."""
+def terrain() -> list[list[str]]:
     rng = random.Random(HOST)  # noqa: S311
     coarse, fine, woods = noise(rng, 16), noise(rng, 4), noise(rng, 4)
     tiles = []
@@ -188,24 +537,67 @@ def world(repos: list[dict[str, Any]]) -> list[str]:
             height = 0.7 * coarse[y][x] + 0.3 * fine[y][x]
             tile = next((name for limit, name in SHORE if height < limit), None)
             if tile is None:
-                tile = "mountain" if height > PEAKS else "grass"
-            if tile == "grass":
-                tile = "tree" if woods[y][x] > WOODS else rng.choice(MEADOWS)
+                tile = "mountain" if height > PEAKS else "snow"
+            if tile == "snow":
+                tile = "pine" if woods[y][x] > WOODS else rng.choice(MEADOWS)
             row.append(tile)
         tiles.append(row)
-    for repo in sorted(repos, key=lambda r: r["name"]):
-        spot = random.Random(repo["name"])  # noqa: S311
-        while True:
-            x, y = spot.randrange(WORLD_W), spot.randrange(WORLD_H)
-            if tiles[y][x] in MEADOWS:
-                tiles[y][x] = "nixcottage" if repo["language"] == "Nix" else "cottage"
-                break
+    return tiles
+
+
+def world(repos: list[dict[str, Any]]) -> dict[str, Any]:
+    """Lay out the overworld; it only changes when a repository comes or goes."""
+    tiles = terrain()
     pixels = {name: rows.split() for name, rows in TILES.items()}
-    return [
-        "".join(pixels[tile][line] for tile in row)
-        for row in tiles
-        for line in range(TILE)
-    ]
+    places = []
+
+    def settle(seed: str, size: int) -> tuple[int, int]:
+        """Find a clearing of meadow, the same one on every run."""
+        spot = random.Random(seed)  # noqa: S311
+        while True:
+            x, y = spot.randrange(WORLD_W - size), spot.randrange(WORLD_H - size)
+            if all(
+                tiles[y + dy][x + dx] in MEADOWS
+                for dy in range(size)
+                for dx in range(size)
+            ):
+                return x, y
+
+    for mark in LANDMARKS:
+        x, y = settle(mark["title"], 2)
+        sprite = mark["sprite"].replace(".", "s").split()
+        for dy in range(2):
+            for dx in range(2):
+                name = f"{mark['title']}{dy}{dx}"
+                pixels[name] = [
+                    row[dx * TILE :][:TILE] for row in sprite[dy * TILE :][:TILE]
+                ]
+                tiles[y + dy][x + dx] = name
+        places.append(
+            {k: mark[k] for k in ("title", "text", "url")} | {"x": x, "y": y, "size": 2}
+        )
+    for repo in sorted(repos, key=lambda r: r["path"]):
+        x, y = settle(repo["path"], 1)
+        tiles[y][x] = "nixcottage" if repo["language"] == "Nix" else "cottage"
+        places.append(
+            {
+                "title": repo["label"],
+                "text": repo["description"],
+                "url": f"https://tangled.org/{repo['path']}",
+                "x": x,
+                "y": y,
+                "size": 1,
+            }
+        )
+    return {
+        "image": [
+            "".join(pixels[tile][line] for tile in row)
+            for row in tiles
+            for line in range(TILE)
+        ],
+        "blocked": ["".join(".#"[t in BLOCKED] for t in row) for row in tiles],
+        "places": places,
+    }
 
 
 def png(rows: list[str]) -> bytes:
@@ -306,21 +698,40 @@ def describe(did: str) -> dict[str, Any] | None:
 def render(repos: list[dict[str, Any]]) -> str:
     rows = []
     for r in sorted(repos, key=lambda r: (r["pushed"], r["name"]), reverse=True):
-        path = urllib.parse.quote(f"{r['owner']}/{r['name']}")
-        label = r["name"] if r["owner"] == OWNER_HANDLE else f"{r['owner']}/{r['name']}"
+        r["path"] = urllib.parse.quote(f"{r['owner']}/{r['name']}")
+        r["label"] = (
+            r["name"] if r["owner"] == OWNER_HANDLE else f"{r['owner']}/{r['name']}"
+        )
         meta = " · ".join(filter(None, [r["language"], r["pushed"]]))
         rows.append(
-            f'<article><h2><a href="https://tangled.org/{path}">{escape(label)}</a></h2>'
+            f'<article><h2><a href="https://tangled.org/{r["path"]}">'
+            f"{escape(r['label'])}</a></h2>"
             f"<p>{escape(r['description'])}</p><small>{escape(meta)}</small></article>"
         )
+
+    def embed(rows: list[str]) -> str:
+        return "data:image/png;base64," + base64.b64encode(png(rows)).decode()
+
+    land = world(repos)
+    game = {
+        "cols": WORLD_W,
+        "rows": WORLD_H,
+        "tile": TILE * ZOOM,
+        "blocked": land["blocked"],
+        "places": land["places"],
+        "hero": embed(HERO),
+    }
     return PAGE.format(
         host=escape(HOST),
         handle=escape(OWNER_HANDLE),
         ssh_port=escape(SSH_PORT),
-        world=base64.b64encode(png(world(repos))).decode(),
-        flake=base64.b64encode(png(SNOWFLAKE)).decode(),
+        world=embed(land["image"]),
+        flake=embed(SNOWFLAKE),
         world_width=WORLD_W * TILE * ZOOM,
         rows="\n".join(rows),
+        # "</" would end the script element early.
+        game=json.dumps(game).replace("</", "<\\/"),
+        script=SCRIPT,
     )
 
 

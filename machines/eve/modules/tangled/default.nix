@@ -134,7 +134,10 @@ in
   # Each run is one listRepos request unless a repo changed.
   systemd.timers.tangled-index = lib.mkIf (ownerDid != null) {
     wantedBy = [ "timers.target" ];
+    # Re-render right after a deployment that changes the page.
+    restartTriggers = [ index ];
     timerConfig = {
+      OnActiveSec = "1s";
       OnBootSec = "30s";
       OnUnitInactiveSec = "1min";
     };
@@ -169,6 +172,8 @@ in
       locations."= /" = {
         root = "/var/lib/tangled-index";
         tryFiles = "/index.html =404";
+        # Revalidate, so a push shows up on the next visit.
+        extraConfig = ''add_header Cache-Control "no-cache";'';
       };
       # Git pushes and LFS uploads go through here.
       extraConfig = "client_max_body_size 0;";
