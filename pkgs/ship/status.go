@@ -66,7 +66,12 @@ type applyReport struct {
 // apply runs `apply` of the flake. A run that could not do everything
 // still prints its report, so only a run without one is an error.
 func (r *Repo) apply(args ...string) (applyReport, error) {
-	return runApply(r, "nix", append([]string{"run", ".#bunker-apply", "--", "--no-prompt", "--json"}, args...)...)
+	program, err := r.app(appApply)
+	if err != nil {
+		return applyReport{}, err
+	}
+
+	return runApply(r, program, append([]string{"--no-prompt", "--json"}, args...)...)
 }
 
 func runApply(r *Repo, name string, args ...string) (applyReport, error) {

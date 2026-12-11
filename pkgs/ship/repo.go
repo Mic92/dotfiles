@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strings"
+	"sync"
 )
 
 // Repo is the checkout of the flake that describes the hosts.
@@ -18,6 +20,10 @@ type Repo struct {
 	dir string
 	// run executes a command and returns its stdout. Tests replace it.
 	run func(name string, args ...string) ([]byte, error)
+
+	apps    sync.Once
+	appsDir string
+	errApps error
 }
 
 type Host struct {
@@ -201,7 +207,40 @@ func (r *Repo) InstallFiles(host Host) (map[string]InstallFile, error) {
 	return files, nil
 }
 
-// Secret reads a secret with the client of the flake, which knows the bunker.
+// Programs of the flake that reach its bunker.
+const (
+	// appApply brings the bunker in line with the secrets of the flake.
+	appApply = "bunker-apply"
+	// appClient is the client, which knows where the bunker is.
+	appClient = "bunker"
+)
+
+// Secret reads a secret with the client of the flake.
 func (r *Repo) Secret(group, name string) ([]byte, error) {
-	return r.run("nix", "run", ".#bunker", "--", "get", "--quiet", "--group", group, "--name", name)
+	client, err := r.app(appClient)
+	if err != nil {
+		return nil, err
+	}
+
+	return r.run(client, "get", "--quiet", "--group", group, "--name", name)
+}
+
+// app returns a program of the flake that reaches its bunker. They are
+// built once for a command, because evaluating them takes seconds, and
+// with the evaluator of the fleet, because iets is several times quicker
+// at it.
+func (r *Repo) app(name string) (string, error) {
+	r.apps.Do(func() {
+		var evaluator, out []byte
+		evaluator, r.errApps = r.run("nix", "eval", "--raw", "--file", "machines/fleet.nix",
+			"--apply", `fleet: fleet.defaults.deploy.evaluator or "nix"`)
+		if r.errApps != nil {
+			return
+		}
+		build := builder{}.evaluateAndBuild(string(evaluator), "", ".#bunker-apps")
+		out, r.errApps = r.run(build[0], build[1:]...)
+		r.appsDir = strings.TrimSpace(string(out))
+	})
+
+	return filepath.Join(r.appsDir, "bin", name), r.errApps
 }

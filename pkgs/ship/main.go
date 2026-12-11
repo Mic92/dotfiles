@@ -111,7 +111,11 @@ func passthrough(repo func() (*Repo, error), app string, args []string) error {
 	}
 
 	return r.withBunker(func() error {
-		cmd := command("nix", append([]string{"run", ".#" + app, "--"}, args...)...)
+		program, err := r.app(app)
+		if err != nil {
+			return err
+		}
+		cmd := command(program, args...)
 		cmd.Dir = r.dir
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, ourNames{os.Stdout}, ourNames{os.Stderr}
 		if err := cmd.Run(); err != nil {
@@ -146,7 +150,7 @@ The other arguments go to secret-bunker-iroh apply.`,
 			args = slices.DeleteFunc(args, func(arg string) bool { return arg == "--write-public" })
 
 			if !writePublic {
-				return passthrough(repo, "bunker-apply", args)
+				return passthrough(repo, appApply, args)
 			}
 
 			r, err := repo()
@@ -157,7 +161,7 @@ The other arguments go to secret-bunker-iroh apply.`,
 			return r.withBunker(func() error {
 				// Files are also written for the secrets that an apply
 				// could make when it failed for others.
-				applied := passthrough(func() (*Repo, error) { return r, nil }, "bunker-apply", args)
+				applied := passthrough(func() (*Repo, error) { return r, nil }, appApply, args)
 
 				return errors.Join(applied, writePublicFiles(r, slices.Contains(args, "--dry-run")))
 			})
@@ -184,7 +188,7 @@ client, for example:
 				return cmd.Help()
 			}
 
-			return passthrough(repo, "bunker", args)
+			return passthrough(repo, appClient, args)
 		},
 	}
 	cmd.AddCommand(applyCmd(repo), statusCmd(repo), pushCmd(repo), filesCmd(repo))

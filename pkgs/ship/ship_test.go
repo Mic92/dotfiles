@@ -37,13 +37,17 @@ func fakeRepo(t *testing.T, secrets map[string][]byte) *Repo {
 	return &Repo{run: func(name string, args ...string) ([]byte, error) {
 		line := strings.Join(args, " ")
 		switch {
+		case strings.Contains(line, "defaults.deploy.evaluator"):
+			return []byte(evaluatorNix), nil
+		case strings.Contains(line, ".#bunker-apps"):
+			return []byte("/apps\n"), nil
 		case strings.Contains(line, "installFiles"):
 			return []byte(`{
 				"/etc/ssh/ssh_host_ed25519_key": {"group": "shared", "name": "ssh-host-key-web1", "mode": "0400", "unpack": false},
 				"/etc/ssh/ssh_host_ed25519_key.pub": {"group": "shared", "name": "ssh-host-key-web1.public-key", "mode": "0444", "unpack": false},
 				"/var/lib/sbctl": {"group": "host-web1", "name": "sbctl-keys.service/keys", "mode": "0400", "unpack": true}
 			}`), nil
-		case strings.Contains(line, ".#bunker"):
+		case name == "/apps/bin/bunker":
 			key := args[len(args)-3] + "/" + args[len(args)-1]
 			if value, ok := secrets[key]; ok {
 				return value, nil
@@ -89,6 +93,32 @@ func TestStageWritesFilesWithTheirModes(t *testing.T) {
 	// A second run replaces the read-only files.
 	if err := stage(repo, Host{Name: "web1"}, dir); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestBunkerAppsAreBuiltOnceWithTheEvaluatorOfTheFleet(t *testing.T) {
+	t.Parallel()
+
+	var commands []string
+	repo := &Repo{run: func(name string, args ...string) ([]byte, error) {
+		line := name + " " + strings.Join(args, " ")
+		switch {
+		case strings.Contains(line, "defaults.deploy.evaluator"):
+			return []byte(evaluatorIets), nil
+		case name == "/apps/bin/bunker":
+			return []byte("secret"), nil
+		}
+		commands = append(commands, line)
+
+		return []byte("/apps\n"), nil
+	}}
+	for range 2 {
+		if _, err := repo.Secret("shared", "token"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := strings.Join(commands, "\n"); got != "iets build --builder daemon .#bunker-apps" {
+		t.Errorf("got:\n%s", got)
 	}
 }
 
