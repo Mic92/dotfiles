@@ -123,6 +123,41 @@ func TestBunkerAppsAreBuiltOnceWithTheEvaluatorOfTheFleet(t *testing.T) {
 	}
 }
 
+func TestTheFlakeIsEvaluatedWithTheEvaluatorOfTheFleet(t *testing.T) {
+	t.Parallel()
+
+	var commands []string
+	repo := &Repo{run: func(name string, args ...string) ([]byte, error) {
+		line := name + " " + strings.Join(args, " ")
+		switch {
+		case strings.Contains(line, "defaults.deploy.evaluator"):
+			return []byte(evaluatorIets), nil
+		case strings.Contains(line, "shipPublicFiles"):
+			commands = append(commands, line)
+
+			return []byte(`{"eve": {"ssh-ca@public": "/nix/store/x-source/ssh-ca.pub"}, "eva": {}}`), nil
+		}
+		commands = append(commands, line)
+
+		return []byte("{}"), nil
+	}}
+	pinned, err := repo.Pinned([]string{"eve"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pinned) != 1 || pinned["eve"]["ssh-ca@public"] != "/nix/store/x-source/ssh-ca.pub" {
+		t.Errorf("pinned: %v", pinned)
+	}
+	if _, err := repo.InstallFiles(Host{Name: "eve"}); err != nil {
+		t.Fatal(err)
+	}
+	want := "iets eval --json --strict .#shipPublicFiles\n" +
+		"iets eval --json --strict .#nixosConfigurations.eve.config.ship.installFiles"
+	if got := strings.Join(commands, "\n"); got != want {
+		t.Errorf("got:\n%s", got)
+	}
+}
+
 func TestSecretsAreReadAtTheSameTimeAndKeepTheirOrder(t *testing.T) {
 	t.Parallel()
 

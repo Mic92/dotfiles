@@ -18,14 +18,17 @@ func (r *Repo) compare() (map[string][]string, applyReport, error) {
 
 	// The outline has no scripts. With them, the packages of all
 	// generators are evaluated, which takes several seconds.
-	out, err := r.run("nix", "build", "--no-link", "--print-out-paths", ".#bunker-needs", ".#bunker-outline")
+	paths, err := r.build("bunker-needs", "bunker-outline")
 	if err != nil {
 		return nil, report, err
 	}
 
-	paths := strings.Fields(string(out))
 	if len(paths) != 2 {
-		return nil, report, fmt.Errorf("nix build: expected two paths, got %q", out)
+		return nil, report, fmt.Errorf("expected two paths, got %q", paths)
+	}
+	// Not every evaluator prints them in the order they were asked for.
+	if strings.HasSuffix(paths[0], "-secrets.json") {
+		slices.Reverse(paths)
 	}
 
 	content, err := os.ReadFile(paths[0])

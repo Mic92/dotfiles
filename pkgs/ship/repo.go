@@ -24,6 +24,10 @@ type Repo struct {
 	apps    sync.Once
 	appsDir string
 	errApps error
+
+	evaluatorOnce  sync.Once
+	fleetEvaluator string
+	errEvaluator   error
 }
 
 type Host struct {
@@ -194,8 +198,7 @@ func (r *Repo) InstallFiles(host Host) (map[string]InstallFile, error) {
 	if host.Darwin {
 		configurations = "darwinConfigurations"
 	}
-	out, err := r.run("nix", "eval", "--json",
-		".#"+configurations+"."+host.Name+".config.ship.installFiles")
+	out, err := r.eval(configurations + "." + host.Name + ".config.ship.installFiles")
 	if err != nil {
 		return nil, err
 	}
@@ -252,21 +255,64 @@ func (r *Repo) Secrets(refs []secretRef) []secretValue {
 	return values
 }
 
+// evaluator is the one that the fleet sets for its systems. What ship
+// itself asks the flake goes through it as well, because iets is several
+// times quicker at it.
+func (r *Repo) evaluator() (string, error) {
+	r.evaluatorOnce.Do(func() {
+		var out []byte
+		out, r.errEvaluator = r.run("nix", "eval", "--raw", "--file", "machines/fleet.nix",
+			"--apply", `fleet: fleet.defaults.deploy.evaluator or "nix"`)
+		r.fleetEvaluator = string(out)
+	})
+
+	return r.fleetEvaluator, r.errEvaluator
+}
+
+// eval returns an attribute of the flake as JSON.
+func (r *Repo) eval(attr string) ([]byte, error) {
+	evaluator, err := r.evaluator()
+	if err != nil {
+		return nil, err
+	}
+	if evaluator == evaluatorIets {
+		return r.run("iets", "eval", "--json", "--strict", ".#"+attr)
+	}
+
+	return r.run("nix", "eval", "--json", ".#"+attr)
+}
+
+// build returns the store paths of packages of the flake.
+func (r *Repo) build(packages ...string) ([]string, error) {
+	evaluator, err := r.evaluator()
+	if err != nil {
+		return nil, err
+	}
+	installables := make([]string, len(packages))
+	for i, name := range packages {
+		installables[i] = ".#" + name
+	}
+	argv := nixBuild(installables...)
+	if evaluator == evaluatorIets {
+		argv = append([]string{"iets", "build", "--builder", "daemon"}, installables...)
+	}
+	out, err := r.run(argv[0], argv[1:]...)
+
+	return strings.Fields(string(out)), err
+}
+
 // app returns a program of the flake that reaches its bunker. They are
-// built once for a command, because evaluating them takes seconds, and
-// with the evaluator of the fleet, because iets is several times quicker
-// at it.
+// built once for a command, because evaluating them takes seconds.
 func (r *Repo) app(name string) (string, error) {
 	r.apps.Do(func() {
-		var evaluator, out []byte
-		evaluator, r.errApps = r.run("nix", "eval", "--raw", "--file", "machines/fleet.nix",
-			"--apply", `fleet: fleet.defaults.deploy.evaluator or "nix"`)
-		if r.errApps != nil {
-			return
+		var paths []string
+		paths, r.errApps = r.build("bunker-apps")
+		if r.errApps == nil && len(paths) != 1 {
+			r.errApps = fmt.Errorf("bunker-apps: expected one path, got %q", paths)
 		}
-		build := builder{}.evaluateAndBuild(string(evaluator), "", ".#bunker-apps")
-		out, r.errApps = r.run(build[0], build[1:]...)
-		r.appsDir = strings.TrimSpace(string(out))
+		if r.errApps == nil {
+			r.appsDir = paths[0]
+		}
 	})
 
 	return filepath.Join(r.appsDir, "bin", name), r.errApps

@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -15,23 +17,19 @@ import (
 // Pinned returns, per host, the files that have to be equal to a secret,
 // by the name of the credential.
 func (r *Repo) Pinned(hosts []string) (map[string]map[string]string, error) {
-	names, err := json.Marshal(hosts)
-	if err != nil {
-		return nil, err
-	}
-	// toString keeps the place of a file in the source. As a path it
-	// would be copied to the store on its own.
-	out, err := r.run("nix", "eval", "--json", ".#nixosConfigurations", "--apply", `configs:
-		builtins.listToAttrs (map (name: {
-			inherit name;
-			value = builtins.mapAttrs (_: toString) (configs.${name}.config.ship.publicFiles or { });
-		}) (builtins.fromJSON `+"''"+string(names)+"''"+`))`)
+	out, err := r.eval("shipPublicFiles")
 	if err != nil {
 		return nil, err
 	}
 	var pinned map[string]map[string]string
+	if err := json.Unmarshal(out, &pinned); err != nil {
+		return nil, err
+	}
+	maps.DeleteFunc(pinned, func(host string, _ map[string]string) bool {
+		return !slices.Contains(hosts, host)
+	})
 
-	return pinned, json.Unmarshal(out, &pinned)
+	return pinned, nil
 }
 
 var storeSource = regexp.MustCompile(`^/nix/store/[^/]+/(.+)$`)

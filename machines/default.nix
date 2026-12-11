@@ -29,8 +29,16 @@ let
         { networking.hostName = lib.mkDefault name; }
       ];
     };
+
+  nixosConfigurations = lib.mapAttrs (name: _: nixosMachine name) fleet.hosts;
 in
 {
-  nixosConfigurations = lib.mapAttrs (name: _: nixosMachine name) fleet.hosts;
+  inherit nixosConfigurations;
   darwinConfigurations = lib.mapAttrs (name: _: darwinMachine name) fleet.darwinHosts;
+
+  # Read by ship, see ship.publicFiles. toString keeps the place of a file
+  # in the source. As a path it would be copied to the store on its own.
+  shipPublicFiles = lib.mapAttrs (
+    _: machine: lib.mapAttrs (_: toString) machine.config.ship.publicFiles
+  ) nixosConfigurations;
 }
