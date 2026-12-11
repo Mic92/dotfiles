@@ -130,10 +130,14 @@ rec {
   # A host is reachable as <host>.<domain> for each of these. The names
   # are the principals of its ssh host certificate.
   sshd.domains = [
+    # internet
     "i"
+    # tincr
     "r"
     "local"
     "thalheim.io"
+    # wireguard
+    "x"
   ];
 
   # A mesh over IPv6. Peers connect to every controller, and controllers
