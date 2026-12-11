@@ -2,9 +2,43 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
 )
+
+func TestUpdateGeneratesWhatApplyCanMake(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		name     string
+		before   hostStatus
+		applyErr error
+		applied  int
+		lacking  int
+	}{
+		{"all there", hostStatus{}, nil, 0, 0},
+		{"only by hand", hostStatus{missing: []string{"hand/token"}}, nil, 0, 1},
+		{"to generate", hostStatus{generate: []string{"demo/token"}, missing: []string{"hand/token"}}, nil, 1, 1},
+		{"apply fails", hostStatus{generate: []string{"demo/token"}}, errors.New("denied"), 1, 1},
+	} {
+		applied := 0
+		current := c.before
+		all, err := secretsForUpdate(
+			func() ([]hostStatus, error) { return []hostStatus{current}, nil },
+			func() error {
+				applied++
+				if c.applyErr == nil {
+					current.generate = nil
+				}
+
+				return c.applyErr
+			})
+		if !errors.Is(err, c.applyErr) || applied != c.applied || len(all) != 1 || all[0].lacking() != c.lacking {
+			t.Errorf("%s: applied %d times, left %+v", c.name, applied, all)
+		}
+	}
+}
 
 func TestStatusPicksWhatTheHostNeedsFromTheReport(t *testing.T) {
 	t.Parallel()

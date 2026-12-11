@@ -80,7 +80,7 @@ func update(r *Repo, names []string, opts updateOptions) error {
 		disconnect(connections, machines)
 		os.Exit(1)
 	}()
-	warnMissing(r, hosts)
+	prepareSecrets(r, hosts)
 	unreachable := connecting.attach()
 
 	build := builder{evaluator: opts.evaluator, certificates: grpcCertificates()}

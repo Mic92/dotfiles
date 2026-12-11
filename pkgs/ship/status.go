@@ -269,20 +269,42 @@ func requireGenerated(r *Repo, host string) error {
 	return nil
 }
 
-// warnMissing says which hosts lack secrets. Their units wait for them,
-// so this does not stop an update.
-func warnMissing(r *Repo, hosts []Host) {
+// secretsForUpdate returns what the hosts still lack once apply has made
+// what it can make. Without something to generate the bunker is left
+// alone.
+func secretsForUpdate(statuses func() ([]hostStatus, error), apply func() error) ([]hostStatus, error) {
+	all, err := statuses()
+	if err != nil || !slices.ContainsFunc(all, func(s hostStatus) bool { return len(s.generate) > 0 }) {
+		return all, err
+	}
+	if err := apply(); err != nil {
+		return all, err
+	}
+
+	return statuses()
+}
+
+// prepareSecrets generates the secrets that the hosts lack and says
+// which are still missing. Their units wait for them, so this does not
+// stop an update.
+func prepareSecrets(r *Repo, hosts []Host) {
 	var all []hostStatus
 	err := r.withBunker(func() error {
 		var err error
-		all, err = statuses(r, hosts)
+		all, err = secretsForUpdate(
+			func() ([]hostStatus, error) { return statuses(r, hosts) },
+			func() error {
+				return step("Generating the secrets that the hosts lack", func() error {
+					_, err := r.apply()
+
+					return err
+				})
+			})
 
 		return err
 	})
 	if err != nil {
 		fmt.Fprintln(out, styleDim.Render(lastLines(err.Error(), 3)))
-
-		return
 	}
 	for _, s := range all {
 		if s.lacking() > 0 {
