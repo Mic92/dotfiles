@@ -114,8 +114,8 @@ func TestBunkerAppsAreBuiltOnceWithTheEvaluatorOfTheFleet(t *testing.T) {
 		return []byte("/apps\n"), nil
 	}}
 	for range 2 {
-		if _, err := repo.Secret("shared", "token"); err != nil {
-			t.Fatal(err)
+		if got := repo.Secrets([]secretRef{{"shared", "token"}}); got[0].err != nil {
+			t.Fatal(got[0].err)
 		}
 	}
 	if got := strings.Join(commands, "\n"); got != "iets build --builder daemon .#bunker-apps" {

@@ -21,13 +21,9 @@ type Repo struct {
 	// run executes a command and returns its stdout. Tests replace it.
 	run func(name string, args ...string) ([]byte, error)
 
-	apps    sync.Once
-	appsDir string
-	errApps error
-
-	evaluatorOnce  sync.Once
+	// Asked once per command, see evaluator and app.
 	fleetEvaluator string
-	errEvaluator   error
+	apps           string
 }
 
 type Host struct {
@@ -218,16 +214,6 @@ const (
 	appClient = "bunker"
 )
 
-// Secret reads a secret with the client of the flake.
-func (r *Repo) Secret(group, name string) ([]byte, error) {
-	client, err := r.app(appClient)
-	if err != nil {
-		return nil, err
-	}
-
-	return r.run(client, "get", "--quiet", "--group", group, "--name", name)
-}
-
 type secretRef struct{ group, name string }
 
 type secretValue struct {
@@ -235,19 +221,24 @@ type secretValue struct {
 	err   error
 }
 
-// Secrets reads several secrets at the same time, because every read
-// connects to the bunker anew. The values are in the order of refs.
+// Secrets reads secrets with the client of the flake. Every read
+// connects to the bunker anew, so they run at the same time. The values
+// are in the order of refs.
 func (r *Repo) Secrets(refs []secretRef) []secretValue {
 	values := make([]secretValue, len(refs))
+	client, err := r.app(appClient)
 	limit := make(chan struct{}, 8)
 
 	var reads sync.WaitGroup
 	for i, ref := range refs {
+		if values[i].err = err; err != nil {
+			continue
+		}
 		reads.Go(func() {
 			limit <- struct{}{}
 			defer func() { <-limit }()
 
-			values[i].value, values[i].err = r.Secret(ref.group, ref.name)
+			values[i].value, values[i].err = r.run(client, "get", "--quiet", "--group", ref.group, "--name", ref.name)
 		})
 	}
 	reads.Wait()
@@ -259,14 +250,16 @@ func (r *Repo) Secrets(refs []secretRef) []secretValue {
 // itself asks the flake goes through it as well, because iets is several
 // times quicker at it.
 func (r *Repo) evaluator() (string, error) {
-	r.evaluatorOnce.Do(func() {
-		var out []byte
-		out, r.errEvaluator = r.run("nix", "eval", "--raw", "--file", "machines/fleet.nix",
+	if r.fleetEvaluator == "" {
+		out, err := r.run("nix", "eval", "--raw", "--file", "machines/fleet.nix",
 			"--apply", `fleet: fleet.defaults.deploy.evaluator or "nix"`)
+		if err != nil {
+			return "", err
+		}
 		r.fleetEvaluator = string(out)
-	})
+	}
 
-	return r.fleetEvaluator, r.errEvaluator
+	return r.fleetEvaluator, nil
 }
 
 // eval returns an attribute of the flake as JSON.
@@ -304,16 +297,16 @@ func (r *Repo) build(packages ...string) ([]string, error) {
 // app returns a program of the flake that reaches its bunker. They are
 // built once for a command, because evaluating them takes seconds.
 func (r *Repo) app(name string) (string, error) {
-	r.apps.Do(func() {
-		var paths []string
-		paths, r.errApps = r.build("bunker-apps")
-		if r.errApps == nil && len(paths) != 1 {
-			r.errApps = fmt.Errorf("bunker-apps: expected one path, got %q", paths)
+	if r.apps == "" {
+		paths, err := r.build("bunker-apps")
+		if err != nil {
+			return "", err
 		}
-		if r.errApps == nil {
-			r.appsDir = paths[0]
+		if len(paths) != 1 {
+			return "", fmt.Errorf("bunker-apps: expected one path, got %q", paths)
 		}
-	})
+		r.apps = paths[0]
+	}
 
-	return filepath.Join(r.appsDir, "bin", name), r.errApps
+	return filepath.Join(r.apps, "bin", name), nil
 }
