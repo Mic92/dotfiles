@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -119,6 +120,30 @@ func TestBunkerAppsAreBuiltOnceWithTheEvaluatorOfTheFleet(t *testing.T) {
 	}
 	if got := strings.Join(commands, "\n"); got != "iets build --builder daemon .#bunker-apps" {
 		t.Errorf("got:\n%s", got)
+	}
+}
+
+func TestSecretsAreReadAtTheSameTimeAndKeepTheirOrder(t *testing.T) {
+	t.Parallel()
+
+	// Every read waits until the other one runs as well.
+	var both sync.WaitGroup
+	both.Add(2)
+	repo := &Repo{run: func(name string, args ...string) ([]byte, error) {
+		if name != "/apps/bin/bunker" {
+			return []byte("/apps\n"), nil
+		}
+		both.Done()
+		both.Wait()
+		if args[len(args)-1] == "absent" {
+			return nil, errors.New("denied")
+		}
+
+		return []byte(args[len(args)-1]), nil
+	}}
+	got := repo.Secrets([]secretRef{{"public", "a"}, {"public", "absent"}})
+	if string(got[0].value) != "a" || got[0].err != nil || got[1].err == nil {
+		t.Errorf("got %+v", got)
 	}
 }
 

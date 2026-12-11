@@ -225,6 +225,33 @@ func (r *Repo) Secret(group, name string) ([]byte, error) {
 	return r.run(client, "get", "--quiet", "--group", group, "--name", name)
 }
 
+type secretRef struct{ group, name string }
+
+type secretValue struct {
+	value []byte
+	err   error
+}
+
+// Secrets reads several secrets at the same time, because every read
+// connects to the bunker anew. The values are in the order of refs.
+func (r *Repo) Secrets(refs []secretRef) []secretValue {
+	values := make([]secretValue, len(refs))
+	limit := make(chan struct{}, 8)
+
+	var reads sync.WaitGroup
+	for i, ref := range refs {
+		reads.Go(func() {
+			limit <- struct{}{}
+			defer func() { <-limit }()
+
+			values[i].value, values[i].err = r.Secret(ref.group, ref.name)
+		})
+	}
+	reads.Wait()
+
+	return values
+}
+
 // app returns a program of the flake that reaches its bunker. They are
 // built once for a command, because evaluating them takes seconds, and
 // with the evaluator of the fleet, because iets is several times quicker

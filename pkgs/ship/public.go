@@ -117,14 +117,20 @@ func writePublicFiles(r *Repo, check bool) error {
 	}
 	sort.Strings(paths)
 
-	differ, absent := 0, 0
-	for _, path := range paths {
+	refs := make([]secretRef, len(paths))
+	for i, path := range paths {
 		group, name, err := pinnedSecret(files[path])
 		if err != nil {
 			return err
 		}
-		secret, err := r.Secret(group, name)
-		if err != nil {
+		refs[i] = secretRef{group, name}
+	}
+	secrets := r.Secrets(refs)
+
+	differ, absent := 0, 0
+	for i, path := range paths {
+		group, name, secret := refs[i].group, refs[i].name, secrets[i].value
+		if secrets[i].err != nil {
 			absent++
 			fmt.Fprintln(out, styleFail.Render("✗ ")+path+styleDim.Render("  "+group+"/"+name+" is not in the bunker"))
 

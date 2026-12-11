@@ -32,22 +32,24 @@ func stage(r *Repo, host Host, dir string) error {
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
-	for _, path := range paths {
-		file := files[path]
-		err := step("Fetching "+styleDim.Render(file.Group+"/"+file.Name)+" for "+path, func() error {
-			value, err := r.Secret(file.Group, file.Name)
-			if err != nil {
-				return fmt.Errorf("%s/%s could not be read, `ship secrets status %s` shows what is missing\n%w", file.Group, file.Name, host.Name, err)
-			}
-
-			return place(dir, path, file, value)
-		})
-		if err != nil {
-			return err
-		}
+	refs := make([]secretRef, len(paths))
+	for i, path := range paths {
+		refs[i] = secretRef{files[path].Group, files[path].Name}
 	}
 
-	return nil
+	return step("Fetching "+count(len(paths), "secret")+" of "+host.Name, func() error {
+		for i, secret := range r.Secrets(refs) {
+			file := files[paths[i]]
+			if secret.err != nil {
+				return fmt.Errorf("%s/%s could not be read, `ship secrets status %s` shows what is missing\n%w", file.Group, file.Name, host.Name, secret.err)
+			}
+			if err := place(dir, paths[i], file, secret.value); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
 }
 
 func place(dir, path string, file InstallFile, value []byte) error {
