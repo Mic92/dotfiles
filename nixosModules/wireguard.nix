@@ -14,6 +14,10 @@ let
   host = config.networking.hostName;
   interface = "wireguard";
   isController = controllers ? ${host};
+  # The default of 1420 needs a full 1500 byte underlay when the endpoint
+  # is reached over IPv6. PPPoE and DS-Lite uplinks are smaller, and their
+  # packet-too-big errors never reach the inner connection, so it stalls.
+  mtu = 1380;
 
   peerAddress = controller: peer: "${controllers.${controller}.prefix}:${peers.${peer}.suffix}";
 
@@ -84,7 +88,7 @@ in
         # An interface that something else made, such as networkd before
         # this module was used, is replaced.
         ip link del ${interface} 2> /dev/null || true
-        ip link add ${interface} type wireguard
+        ip link add ${interface} mtu ${toString mtu} type wireguard
         wg set ${interface} private-key "$CREDENTIALS_DIRECTORY/key" ${lib.optionalString isController "listen-port ${toString controllers.${host}.port}"}
         ${lib.concatMapStrings (address: ''
           ip addr add ${address} dev ${interface}
