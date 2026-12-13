@@ -1,10 +1,11 @@
 [general]
 status_path = "~/.vdirsyncer/status/"
 
-[pair contacts]
+[pair stalwart_contacts]
 a = "local"
-b = "owncloud"
+b = "stalwart"
 collections = ["default", "joergshannan"]
+conflict_resolution = "b wins"
 
 [storage local]
 type = "filesystem"
@@ -13,16 +14,18 @@ fileext = ".vcf"
 post_hook = "vdirsyncer-post-hook"
 pre_deletion_hook = "vdirsyncer-pre-deletion-hook"
 
-[storage owncloud]
+[storage stalwart]
 type = "carddav"
-url = "https://cloud.thalheim.io/remote.php/dav"
+url = "https://jmap.thalheim.io/"
 username = "joerg@thalheim.io"
 password.fetch = ["command", "rbw", "get", "Eve"]
 
-[pair calendar]
-a = "owncloud2"
+[pair stalwart_calendar]
+a = "stalwart2"
 b = "local2"
-collections = [["personal", "personal", "Personal"], ["joergshannan", "joergshannan", "Joerg+Shannan"], ["gifts", "2962744672686588805", "Geschenke"], ["shopping", "D5363A60-71DE-4D58-8AFF-0F9CAF36C05E_shared_by_shannan@lekwati.com", "Shopping List (Shannan Lekwati)"], ["food", "food", "Food"], ["movies", "movie-list_shared_by_shannan@lekwati.com", "Movies and TV (Shannan Lekwati)"], ["places", "places-to-go_shared_by_shannan@lekwati.com", "Places to go (Shannan Lekwati)"], ["restaurants", "CD1F7B53-4B01-4B2A-A909-33B02586F49C_shared_by_shannan@lekwati.com", "Restaurants To Visit (Shannan Lekwati)"]]
+# movies, places and restaurants are shared by shannan@lekwati.com
+collections = [["personal", "default", "Personal"], ["joergshannan", "joergshannan", "Joerg+Shannan"], ["gifts", "gifts", "Geschenke"], ["food", "food", "Food"], ["movies", "movie-list", "Movies and TV (Shannan Lekwati)"], ["places", "places-to-go", "Places to go (Shannan Lekwati)"], ["restaurants", "restaurants", "Restaurants To Visit (Shannan Lekwati)"]]
+conflict_resolution = "a wins"
 
 [storage local2]
 type = "filesystem"
@@ -31,8 +34,8 @@ fileext = ".ics"
 post_hook = "vdirsyncer-post-hook"
 pre_deletion_hook = "vdirsyncer-pre-deletion-hook"
 
-[storage owncloud2]
+[storage stalwart2]
 type = "caldav"
-url = "https://cloud.thalheim.io/remote.php/dav"
+url = "https://jmap.thalheim.io/"
 username = "joerg@thalheim.io"
 password.fetch = ["command", "rbw", "get", "Eve"]
