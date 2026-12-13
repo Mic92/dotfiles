@@ -46,6 +46,8 @@ in
         ["web01"]="mic92"
         ["bld2"]="mic92"
         ["eve"]="eve"
+        ["blob64"]="agents"
+        ["matchbox"]="agents"
         ["evo"]="macos"
       )
       profile="common"
@@ -111,6 +113,9 @@ in
       mic92 = homeManagerConfiguration { extraModules = [ { home.username = "mic92"; } ]; };
 
       eve = homeManagerConfiguration { extraModules = [ ./eve.nix ]; };
+
+      # headless machines that only run agents in herdr
+      agents = homeManagerConfiguration { extraModules = [ ./modules/ai.nix ]; };
     };
   };
 }
