@@ -5,7 +5,9 @@
     autoUpdate.enable = true;
     settings = {
       domain = "missioncontrol.thalheim.io";
-      shoppingUrl = "${config.services.stalwart.url}/dav/cal/missioncontrol/shopping/";
+      # Stalwart names accounts by their mail address.
+      shoppingUrl = "${config.services.stalwart.url}/dav/cal/missioncontrol%40thalheim.io/shopping/";
+      shoppingUser = "missioncontrol@thalheim.io";
       shoppingPasswordFile = "/run/bunker-creds.sock";
     };
   };
