@@ -16,6 +16,7 @@ let
     "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIEVSsc5mlP8aWiUVwWWM3gKlB5LHVpmKSifnDyox/BnVAAAABHNzaDo= yubikey1"
     "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBCsjXKHCkpQT4LhWIdT0vDM/E/3tw/4KHTQcdJhyqPSH0FnwC8mfP2N9oHYFa2isw538kArd5ZMo5DD1ujL5dLk= ssh@secretive.Joerg's-Laptop.local"
     "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBPDiK5ntLNvFZoGnLuiDVo9xlPU5NKTupBAjV7SEd2cyc50QUzomD+XV2ozh6lzzEPRWvPUbZ2CZuk/SZ4MTEvc= anthropic-laptop"
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKt3/E9oIccJUvOu4BXqLyUHZjXSXWZbKEMe+s7+5+aO herdr-mobile:eve"
   ];
 
   shannan = [
