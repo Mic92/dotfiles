@@ -6,6 +6,7 @@
     settings = {
       domain = "missioncontrol.thalheim.io";
       # Stalwart names accounts by their mail address.
+      choreListsUrl = "${config.services.stalwart.url}/dav/cal/missioncontrol%40thalheim.io/";
       shoppingUrl = "${config.services.stalwart.url}/dav/cal/missioncontrol%40thalheim.io/shopping/";
       shoppingUser = "missioncontrol@thalheim.io";
       shoppingPasswordFile = "/run/bunker-creds.sock";
