@@ -249,11 +249,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1788765649,
-        "narHash": "sha256-IqysKRZGFNlzuelVVQyKT0ASHGOm5+4xwx53UvSQ4j0=",
+        "lastModified": 1797195445,
+        "narHash": "sha256-GmoHeWucAFxn8mvRtN/I/XQToqQfaLcxBZaBvTD8S8g=",
         "owner": "Mic92",
         "repo": "flakelet",
-        "rev": "20a676fe96231575d51ff9553d1e31d325c8f0f8",
+        "rev": "160984a6d02753ca48e850dfb987e2e14bbcda21",
         "type": "github"
       },
       "original": {
