@@ -72,6 +72,7 @@ const BINDINGS = [
   [")", "Next space", "space.next", {}, true],
   ["(", "Previous space", "space.prev", {}, true],
   ["s", "Projects", "mod.open", { name: "sesh" }],
+  ["S", "Sort tabs into spaces", "mod.open", { name: "autospace" }],
   ["L", "Last space", LAST_SPACE],
   ["w", "Tabs", "mod.open", { name: "picker" }],
   ["f", "Pluck", "mod.open", { name: "pluck" }],

@@ -70,5 +70,6 @@
       "**Org-specific CLIs**: None configured — observed personal tooling in shell history includes `nix`, `nix-build`, `nix-review`, `nix-locate`, `homeshick`, `pueue`, `merge-when-green`, `clan`, `jj`, `rbw`, `sops`, `inv`, and `tea`; `rbw` and `sops` are credential/secret tools and stay outside routine automation",
       "**Routine under user prefix**: no `<user>/` namespace qualifier was observed; work is scoped to this single local checkout under /home/joerg/git/"
     ]
-  }
+  },
+  "switchModelsOnFlag": true
 }

@@ -1,0 +1,18 @@
+{
+  "place": "none",
+  "title": "Autospace",
+  "overlay": {
+    "kind": "window",
+    "frame": "none",
+    "width": 0,
+    "height": 0
+  },
+  "palette": [
+    {
+      "title": "Sort tabs into spaces by project",
+      "command": "mod.open",
+      "args": { "name": "autospace" },
+      "words": "autospace workspace move"
+    }
+  ]
+}
