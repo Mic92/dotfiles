@@ -33,10 +33,38 @@ var (
 	interactive           = term.IsTerminal(int(os.Stderr.Fd()))
 )
 
-const (
-	clearLine = "\r\033[2K"
-	tick      = 80 * time.Millisecond
-)
+const tick = 80 * time.Millisecond
+
+// live is a block of lines at the end of the output that is redrawn in
+// place.
+type live struct {
+	// widths holds how wide each line on the screen is. A terminal that
+	// gets narrower wraps them, so the block is taller than its lines.
+	widths []int
+}
+
+// frame returns what replaces the block on the screen with the lines.
+func (l *live) frame(lines []string, columns int) string {
+	var screen strings.Builder
+	rows := 0
+	for _, w := range l.widths {
+		rows += max(1, (w+columns-1)/columns)
+	}
+	if rows > 0 {
+		fmt.Fprintf(&screen, "\033[%dA", rows)
+	}
+	screen.WriteString("\r")
+	l.widths = l.widths[:0]
+	for _, line := range lines {
+		line = ansi.Truncate(line, columns-1, "…")
+		l.widths = append(l.widths, ansi.StringWidth(line))
+		screen.WriteString(line + "\033[K\n")
+	}
+	// Rows that are left of lines that were wrapped.
+	screen.WriteString("\033[J")
+
+	return screen.String()
+}
 
 func headline(text string) { fmt.Fprintln(out, styleTitle.Render("▶ "+text)) }
 
@@ -67,11 +95,13 @@ func step(title string, work func() error) error {
 		quit, stopped := make(chan struct{}), make(chan struct{})
 		go func() {
 			defer close(stopped)
+			var spinner live
 			for frame := 0; ; frame++ {
-				fmt.Fprint(out, clearLine+styleBusy.Render(frames[frame%len(frames)])+" "+title)
+				line := styleBusy.Render(frames[frame%len(frames)]) + " " + title
+				fmt.Fprint(out, spinner.frame([]string{line}, width()))
 				select {
 				case <-quit:
-					fmt.Fprint(out, clearLine)
+					fmt.Fprint(out, spinner.frame(nil, width()))
 
 					return
 				case <-time.After(tick):
@@ -142,7 +172,7 @@ type task struct {
 type board struct {
 	mu      sync.Mutex
 	tasks   []*task
-	drawn   bool
+	live    live
 	verbose bool
 	quit    chan struct{}
 	stopped chan struct{}
@@ -185,21 +215,15 @@ func (b *board) close() {
 func (b *board) draw(frame int) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	var screen bytes.Buffer
-	if b.drawn {
-		fmt.Fprintf(&screen, "\033[%dA", len(b.tasks))
-	}
-	b.drawn = true
-	columns := width()
 	nameWidth := 0
 	for _, t := range b.tasks {
 		nameWidth = max(nameWidth, len(t.name))
 	}
+	lines := make([]string, 0, len(b.tasks))
 	for _, t := range b.tasks {
-		line := t.render(frame, nameWidth)
-		screen.WriteString(clearLine + ansi.Truncate(line, columns-1, "…") + "\n")
+		lines = append(lines, t.render(frame, nameWidth))
 	}
-	_, _ = out.Write(screen.Bytes())
+	_, _ = io.WriteString(out, b.live.frame(lines, width()))
 }
 
 func (t *task) render(frame, nameWidth int) string {

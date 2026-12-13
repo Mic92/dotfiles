@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 )
@@ -24,7 +25,9 @@ func main() {
 // silentError is returned when the failure was already shown.
 type silentError struct{ error }
 
-func rootCmd() *cobra.Command {
+func rootCmd() *cobra.Command { return newRootCmd(openRepo) }
+
+func newRootCmd(open func(dir string) (*Repo, error)) *cobra.Command {
 	var flake string
 	root := &cobra.Command{
 		Use:           "ship",
@@ -33,7 +36,7 @@ func rootCmd() *cobra.Command {
 		SilenceErrors: true,
 	}
 	root.PersistentFlags().StringVar(&flake, "flake", "", "the repository (default: found from the working directory)")
-	repo := func() (*Repo, error) { return openRepo(flake) }
+	repo := func() (*Repo, error) { return open(flake) }
 
 	root.AddCommand(initCmd(repo), secretsCmd(repo), installCmd(repo), updateCmd(repo), listCmd(repo))
 
@@ -104,6 +107,27 @@ func (w ourNames) Write(text []byte) (int, error) {
 	return len(text), nil
 }
 
+// takeFlake reads --flake where it comes before arguments that go to
+// another program, since cobra leaves it to us when it parses no flags.
+func takeFlake(cmd *cobra.Command, args []string) ([]string, error) {
+	for len(args) > 0 {
+		value, found := strings.CutPrefix(args[0], "--flake=")
+		switch {
+		case found:
+			args = args[1:]
+		case args[0] == "--flake" && len(args) > 1:
+			value, args = args[1], args[2:]
+		default:
+			return args, nil
+		}
+		if err := cmd.Root().PersistentFlags().Set("flake", value); err != nil {
+			return nil, err
+		}
+	}
+
+	return args, nil
+}
+
 func passthrough(repo func() (*Repo, error), app string, args []string) error {
 	r, err := repo()
 	if err != nil {
@@ -145,6 +169,10 @@ The other arguments go to secret-bunker-iroh apply.`,
 			if slices.Contains(args, "--help") || slices.Contains(args, "-h") {
 				return cmd.Help()
 			}
+			args, err := takeFlake(cmd, args)
+			if err != nil {
+				return err
+			}
 
 			writePublic := slices.Contains(args, "--write-public")
 			args = slices.DeleteFunc(args, func(arg string) bool { return arg == "--write-public" })
@@ -184,6 +212,10 @@ client, for example:
 		Args:               cobra.ArbitraryArgs,
 		DisableFlagParsing: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			args, err := takeFlake(cmd, args)
+			if err != nil {
+				return err
+			}
 			if len(args) == 0 || args[0] == "--help" || args[0] == "-h" {
 				return cmd.Help()
 			}
