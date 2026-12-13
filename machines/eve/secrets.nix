@@ -64,8 +64,11 @@ in
       grafana.lldap-bind-password = ldapPassword;
       grafana."password@loki" = groups.loki.secrets.password;
 
+      missioncontrol.caldav-password = ldapPassword;
+
       # lldap-ensure sets the password of every user it creates.
       lldap-ensure = {
+        "caldav-password@missioncontrol" = eve.missioncontrol.caldav-password;
         "lldap-bind-password@grafana" = eve.grafana.lldap-bind-password;
         "ldap-bind-password@authelia-main" = eve.authelia-main.ldap-bind-password;
         "ldap-password@vaultwarden_ldap" = eve.vaultwarden_ldap.ldap-password;
