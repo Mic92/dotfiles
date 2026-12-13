@@ -14,6 +14,12 @@ path = ~/.local/share/calendars/Joerg+Shannan/
 type = discover
 color = light green
 
+[[ls1-tum]]
+path = ~/.local/share/calendars/ls1-tum/
+type = calendar
+readonly = True
+color = dark gray
+
 [locale]
 timeformat = %H:%M
 dateformat = %Y-%m-%d

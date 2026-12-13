@@ -39,3 +39,18 @@ type = "caldav"
 url = "https://jmap.thalheim.io/"
 username = "joerg@thalheim.io"
 password.fetch = ["command", "rbw", "get", "Eve"]
+
+[pair ls1_tum]
+a = "ls1_tum_feed"
+b = "ls1_tum_local"
+collections = null
+
+# The feed URL is a secret.
+[storage ls1_tum_feed]
+type = "http"
+url.fetch = ["command", "rbw", "get", "ls1-tum-calendar-feed"]
+
+[storage ls1_tum_local]
+type = "filesystem"
+path = "~/.local/share/calendars/ls1-tum/"
+fileext = ".ics"
