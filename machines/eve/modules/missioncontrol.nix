@@ -10,6 +10,12 @@
       shoppingUrl = "${config.services.stalwart.url}/dav/cal/missioncontrol%40thalheim.io/shopping/";
       shoppingUser = "missioncontrol@thalheim.io";
       shoppingPasswordFile = "/run/bunker-creds.sock";
+      # Photos of the shopping, receipts and date prints are read by the
+      # Qwen behind the local gateway (see ./litellm.nix).
+      visionUrl = "http://localhost:${toString config.services.litellm.port}/v1";
+      visionModel = "qwen3.8-27b";
+      # The file the hermes module has written for its container.
+      visionKeyFile = config.services.bunker-creds.files.litellm-master-key.path;
     };
   };
 
