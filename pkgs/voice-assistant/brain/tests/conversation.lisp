@@ -20,7 +20,7 @@ FIELDS, alternating names and values, say."
 
 (defmacro conversation (&body body)
   "BODY with a fresh conversation."
-  `(let ((va::*conversation* (va::make-conversation)) (*sent* nil)
+  `(let ((va::*conversations* (make-hash-table :test 'equal)) (*sent* nil)
          (va::*history-file* (fresh-history)))
      (unwind-protect (progn ,@body)
        (uiop:delete-file-if-exists va::*history-file*))))
@@ -180,7 +180,26 @@ FIELDS, alternating names and values, say."
    (dotimes (i 20)
      (true (search "roll a die" (got (hear "what did i just ask") "speech")) "every reply"))
    (true (search "roll a die" (got (hear "what did i ask last") "speech")))
-   (let ((va::*conversation* (va::make-conversation)))
+   (let ((va::*conversations* (make-hash-table :test 'equal)))
      (true (search "roll a die" (got (hear "what was my last request" "today" 20388) "speech"))
            "after a restart, days later")
      (true (search "5 days ago" (got (hear "what was my last request" "today" 20388) "speech"))))))
+
+(define-test each-origin-has-its-own-conversation
+  :parent va-tests
+  (conversation
+   ;; The kitchen telling us to be quiet does not silence the laptop.
+   (hear "stop listening" "origin" "web/kitchen")
+   (is equal "asleep" (got (hear "roll a die" "origin" "web/kitchen") "outcome"))
+   (is equal "command" (got (hear "roll a die") "outcome"))
+   ;; Nor does one answer the other's question.
+   (true (got (hear "power off") "question"))
+   (is equal "miss" (got (hear "the computer" "origin" "web/phone" "answering" t) "outcome"))
+   (is equal "command" (got (hear "the computer" "answering" t) "outcome"))))
+
+(define-test origins-are-told-apart-when-running
+  :parent va-tests
+  (conversation
+   (is equal "I can't get to this machine from here."
+       (got (hear "lock the screen" "origin" "web/kitchen") "speech"))
+   (is equal "error" (got (hear "roll a die" "origin" 7) "type"))))

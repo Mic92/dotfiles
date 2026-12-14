@@ -1,6 +1,6 @@
-;;; One conversation with the Rust ears: what was said last, the question
-;;; waiting for an answer and whether we are asleep. The heard message
-;;; turns one utterance into what to say and do.
+;;; A conversation with whoever talks to us: what was said last, the
+;;; question waiting for an answer and whether we are asleep. The heard
+;;; message turns one utterance into what to say and do.
 
 (in-package #:va)
 
@@ -17,13 +17,21 @@ or the second (days since 1970 times 86400 plus local time) a nap ends."
   (question nil :type (or null question))
   (misses 0 :type (integer 0))
   (last-speech "" :type string)
-  (asleep nil :type (or boolean integer)))
+  (asleep nil :type (or boolean integer))
+  ;; Held while an utterance is heard, so two never interleave.
+  (lock (sb-thread:make-mutex :name "conversation") :type sb-thread:mutex))
+
+(defvar *conversations* (make-hash-table :test 'equal :synchronized t)
+  "The conversation with each origin, the microphone's under \"mic\".")
 
 (defvar *conversation* (make-conversation)
-  "The conversation with the one Rust client.")
+  "The conversation the utterance at hand belongs to.")
 
-(defvar *conversation-lock* (sb-thread:make-mutex :name "conversation")
-  "Held while an utterance is heard, so two never interleave.")
+(defn conversation-with ((origin (or null string))) conversation
+  (let ((key (or origin "mic")))
+    (sb-ext:with-locked-hash-table (*conversations*)
+      (or (gethash key *conversations*)
+          (setf (gethash key *conversations*) (make-conversation))))))
 
 (defreplies *not-understood*
   "~a? Sorry, I didn't catch that." "~a? Come again? Actually, don't answer that."
@@ -187,5 +195,9 @@ open until then. DRY only reads, keeping the question too."
   (let ((a (parse-tier text nil))) (and a (named-p a name))))
 
 (defn hear ((msg hash-table)) hash-table
-  "The reply to one utterance, heard one at a time."
-  (sb-thread:with-mutex (*conversation-lock*) (hear-text msg)))
+  "The reply to one utterance. Each origin is heard one at a time and against
+its own conversation."
+  (let* ((*origin* (and (nth-value 1 (gethash "origin" msg))
+                        (message-field msg "origin" 'string)))
+         (*conversation* (conversation-with *origin*)))
+    (sb-thread:with-mutex ((conversation-lock *conversation*)) (hear-text msg))))
