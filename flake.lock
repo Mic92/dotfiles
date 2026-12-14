@@ -264,11 +264,11 @@
     },
     "flakelet-nginx": {
       "locked": {
-        "lastModified": 1796118428,
-        "narHash": "sha256-7uQd4bGMCHpWQY8SeSRFSyn88DXcUBaLxcpDxnU/zpQ=",
+        "lastModified": 1796411150,
+        "narHash": "sha256-lZ++0lq20VlvXg6yjjopStZC9DWBbrhhxEgYVVoPkz0=",
         "owner": "Mic92",
         "repo": "flakelet-nginx",
-        "rev": "d059a1459825b8c993f8fb3227623dce3caf511c",
+        "rev": "05ae9421be994b669bea0d9a8072df9e6771b9b2",
         "type": "github"
       },
       "original": {
