@@ -10,27 +10,8 @@ let
   path = "PATH=%h/.nix-profile/bin:/etc/profiles/per-user/%u/bin:/run/current-system/sw/bin";
 in
 {
-  # va-eval, va-reload and va-check, to poke at the live brain.
-  home.packages = [ packages.voice-assistant-brain ];
-
-  # Its own service, so it can be reloaded or restarted without the
-  # assistant losing the microphone.
-  systemd.user.services.voice-assistant-brain = {
-    Unit = {
-      Description = "Voice assistant brain";
-      PartOf = [ "graphical-session.target" ];
-    };
-    Service = {
-      # Ready once the socket listens, so the assistant never starts its own.
-      Type = "notify";
-      NotifyAccess = "all";
-      ExecStart = "${packages.voice-assistant-brain}/bin/va-brain";
-      Environment = [ path ];
-      Restart = "on-failure";
-      RestartSec = 2;
-    };
-    Install.WantedBy = [ "graphical-session.target" ];
-  };
+  # On the PATH for `voice-assistant --pair`, to pair with the household's hub.
+  home.packages = [ packages.voice-assistant ];
 
   systemd.user.services.voice-assistant = {
     Unit = {
@@ -38,9 +19,7 @@ in
       After = [
         "graphical-session.target"
         "pipewire.service"
-        "voice-assistant-brain.service"
       ];
-      Wants = [ "voice-assistant-brain.service" ];
       PartOf = [ "graphical-session.target" ];
     };
     Service = {

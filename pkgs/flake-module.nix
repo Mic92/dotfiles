@@ -87,20 +87,12 @@ in
     live-text = pkgs.python3.pkgs.callPackage ./live-text { };
     phantun = pkgs.callPackage ./phantun { };
     goatcounter = pkgs.callPackage ./goatcounter { };
-    mallet = pkgs.callPackage ./mallet { };
-    lisp-indent = pkgs.callPackage ./lisp-indent { };
     mastodon-hnbot = pkgs.python3.pkgs.callPackage ./mastodon-hnbot { };
     vaultwarden_ldap = pkgs.callPackage ./vaultwarden_ldap { };
   }
   // lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
     cewe-fotowelt = pkgs.callPackage ./cewe-fotowelt { };
-    # Both live with the kitchen dashboard, the household's hub.
-    voice-assistant = inputs'.missioncontrol.voice-assistant.override {
-      inherit (self'.packages) voice-assistant-brain;
-    };
-    # va-check lints with mallet, which only this flake packages.
-    voice-assistant-brain = inputs'.missioncontrol.voice-assistant-brain.override {
-      inherit (self'.packages) mallet;
-    };
+    # Lives with the kitchen dashboard, the household's hub.
+    inherit (inputs'.missioncontrol) voice-assistant;
   };
 }

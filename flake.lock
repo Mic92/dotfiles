@@ -577,18 +577,40 @@
         "type": "github"
       }
     },
+    "mics-skills_2": {
+      "inputs": {
+        "nixpkgs": [
+          "missioncontrol",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796116211,
+        "narHash": "sha256-k+XLmVBxxalBgnLXaCCNzjaVunBQj/EFIUqvpnJuNSA=",
+        "owner": "Mic92",
+        "repo": "mics-skills",
+        "rev": "26c89f39e5f322ab01d8f206f7fc612e9c458670",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "mics-skills",
+        "type": "github"
+      }
+    },
     "missioncontrol": {
       "inputs": {
+        "mics-skills": "mics-skills_2",
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1797242213,
-        "narHash": "sha256-qPA9znnXdrEJ8mUPf338DauSQwc1j4X6lDzPhz0lvmQ=",
+        "lastModified": 1797356866,
+        "narHash": "sha256-U/OwDcVtJjfvbdO0/hRvoufNYnLouAILTJEZPa/1K8Y=",
         "ref": "refs/heads/main",
-        "rev": "c4cdb230ffd14ac2bdf58e3973be0dea3fc38a21",
-        "revCount": 194,
+        "rev": "5209a17d78ccf478823d460ce50a18620ec75dfe",
+        "revCount": 328,
         "type": "git",
         "url": "https://knot.thalheim.io/mic92.thalheim.io/missioncontrol"
       },
