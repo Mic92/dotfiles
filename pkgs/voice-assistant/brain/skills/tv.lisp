@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill tv)
+(in-skill tv :needs (tv))
 
 (defreplies *tv-on*
   "TV's on. Try to blink occasionally."

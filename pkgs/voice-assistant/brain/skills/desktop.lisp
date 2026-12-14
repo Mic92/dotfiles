@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill desktop)
+(in-skill desktop :needs (desktop))
 
 (defreplies *done*
   "Done."

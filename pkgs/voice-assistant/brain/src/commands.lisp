@@ -17,6 +17,8 @@
   (filler nil)
   (repeatable nil :type boolean)
   (fallback nil :type boolean)
+  ;; Capabilities the machine must have, all of them.
+  (needs nil :type list)
   (fields nil :type list)
   ;; Slots to field values, or nil to reject the match and t to accept it without fields.
   (parse nil :type (or null function))
@@ -95,7 +97,8 @@ changes. CACHE holds (count . value)."
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defvar *skill-commands* (make-hash-table :test #'eq)
     "Per skill, (name (slot type)...) for each command in definition order.")
-  (defvar *skill* nil "The skill being defined, set by `in-skill`."))
+  (defvar *skill* nil "The skill being defined, set by `in-skill`.")
+  (defvar *needs* nil "What the commands of the file being read need, set by `in-skill`."))
 
 (defn commands () list *commands*)
 
@@ -117,7 +120,8 @@ changes. CACHE holds (count . value)."
   "(defcommand NAME TEMPLATE... [:key value]... FORM...)
 A template is a string, or (:join string...) for long ones.
 Keys: :kind, :named, :bare, :refine, :slots ((var CoaltonType)...), :parse,
-:filler, :repeatable, :fallback, :examples. :parse turns the matched slots, read with
+:filler, :repeatable, :fallback, :examples, :needs. :needs lists the
+capabilities this command wants instead of its file's. :parse turns the matched slots, read with
 `(slot name [default])`, into the fields: a list, t for none, or nil to
 reject the match. It sees the matched template's source as TEMPLATE.
 Without it slot names are the field names. Fields are bound as variables
@@ -141,6 +145,7 @@ in FORMs."
                       :filler ,(getf keys :filler)
                       :repeatable ,(getf keys :repeatable)
                       :fallback ,(getf keys :fallback)
+                      :needs (check-needs ',(if (member :needs keys) (getf keys :needs) *needs*))
                       :fields ',slots
                       :parse (lambda (slots template)
                                (declare (ignorable template))
@@ -160,11 +165,12 @@ in FORMs."
                        (list '(,name ,@slots)))))
        ',name)))
 
-(defmacro in-skill (name &key continued)
-  "Start a skill file: later commands belong to NAME. CONTINUED files add to
-a skill an earlier file started; the last one ends it with `defskill`."
+(defmacro in-skill (name &key continued needs)
+  "Start a skill file: later commands belong to NAME and want the
+capabilities NEEDS. CONTINUED files add to a skill an earlier file started;
+the last one ends it with `defskill`."
   `(eval-when (:compile-toplevel :load-toplevel :execute)
-     (setf *skill* ',name)
+     (setf *skill* ',name *needs* ',needs)
      ,@(unless continued `((setf (gethash ',name *skill-commands*) nil)))))
 
 (defmacro defskill (name)

@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill timer)
+(in-skill timer :needs (desktop))
 
 (defreplies *started*
   "Timer set for ~a. Don't burn anything this time."

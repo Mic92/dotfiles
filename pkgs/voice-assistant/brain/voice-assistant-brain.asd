@@ -6,7 +6,7 @@
     :serial t
     :pathname "src/"
     :components #.`(,@(mapcar (lambda (f) (list :file f))
-                              '("package" "defn" "strings" "json" "effects" "replies" "types" "adt"
+                              '("package" "defn" "strings" "json" "effects" "needs" "replies" "types" "adt"
                                 "words" "duration" "clock" "date" "holiday" "grammar" "commands"
                                 "context" "slots" "parse" "debug" "answers" "dialogue" "fuzzy"
                                 "classify" "protocol" "history" "conversation" "dev" "view" "main"))
@@ -29,5 +29,5 @@
                             "system" "media" "desktop" "info" "kagi" "news" "spell" "calc" "chat"
                             "ops" "notes" "reminders" "meetings" "classify" "protocol"
                             "conversation" "countdown" "contacts" "mail" "weather" "games" "travel" "tv"
-                            "types" "source"))
+                            "types" "needs" "source"))
     :perform (test-op (o c) (symbol-call :parachute :test :va-tests)))

@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill system)
+(in-skill system :needs (machine session))
 
 (defreplies *which*
   "Me or the computer? Choose wisely."

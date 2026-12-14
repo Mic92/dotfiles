@@ -514,6 +514,7 @@ one pitch, ever faster, ending in a steady tone.")
          "(destruct|destruction|destructing|destructs) [sequence|mode] [now|please]")
   "!(destroy|destruct|detonate) yourself [now|please]"
   "!blow yourself up [now|please]"
+  :needs (speaker session machine)
   :examples ("Self-destruct." "Initiate self destruct sequence" "Destroy yourself!")
   ;; No config: keep-open there would hold on the timer forever.
   (apply #'spawn "mpv" "--no-config" "--really-quiet" "--no-video" *bomb-timer*

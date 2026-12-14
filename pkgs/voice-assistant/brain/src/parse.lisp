@@ -66,7 +66,11 @@ request beats a catch-all on the whole of it."
   (or (parse-tier text nil) (parse-tier text t)))
 
 (defn perform ((a action)) reply
-  "Run A. A plain string from the command is its speech."
-  (let ((out (let ((*late* (late-p)))
-               (apply (command-run (action-command a)) (action-fields a)))))
-    (if (stringp out) (reply (command-kind (action-command a)) "" out) out)))
+  "Run A, if this machine has what it needs. A plain string from the command
+is its speech."
+  (let* ((c (action-command a))
+         (missing (missing-need (command-needs c))))
+    (if missing
+        (live "Assistant" "" (format nil "I can't get to ~a from here." (capability-what missing)))
+        (let ((out (let ((*late* (late-p))) (apply (command-run c) (action-fields a)))))
+          (if (stringp out) (reply (command-kind c) "" out) out)))))

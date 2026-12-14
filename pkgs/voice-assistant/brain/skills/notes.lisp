@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill notes)
+(in-skill notes :needs (lists))
 
 (defparameter *lists*
   '(("Personal" "todo" "to do" "task" "tasks" "personal"
@@ -330,6 +330,7 @@ carry indices, 0 is the todo list and 1 shopping.")
   :kind "Note"
   :slots ((what coalton:String))
   :parse (list (slot "items"))
+  :needs (inbox)
   :examples ("take a note that the wifi password changed")
   (note what))
 

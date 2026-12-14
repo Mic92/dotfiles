@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill app)
+(in-skill app :needs (desktop session))
 
 (defreplies *opening*
   "Opening ~a."

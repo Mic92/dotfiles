@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill media)
+(in-skill media :needs (desktop session speaker))
 
 (defreplies *play*
   "Music, maestro!"

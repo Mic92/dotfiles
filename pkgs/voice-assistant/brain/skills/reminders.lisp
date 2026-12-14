@@ -3,7 +3,7 @@
 
 (in-package #:va)
 
-(in-skill reminder)
+(in-skill reminder :needs (session))
 
 (defparameter *reminder-unit* "va-reminder-"
   "Prefix of our reminder timers. The notification's twin starts va-notify-.")

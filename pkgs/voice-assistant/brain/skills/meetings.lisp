@@ -3,7 +3,7 @@
 
 (in-package #:va)
 
-(in-skill meeting)
+(in-skill meeting :needs (calendar))
 
 (defn meeting-hours ((c va.types:Clock)) (integer 0)
   "\"at 3\" for a meeting means 3 pm, meetings at 3 am are rare."
@@ -395,6 +395,7 @@ you." summary)))))
   "!open [the] (meeting|meet|zoom|call) link"
   "!(take me to|let me into) [my|the] (meeting|call)"
   :kind "Join"
+  :needs (calendar desktop session)
   :examples ("join my meeting" "open the zoom link")
   (join-meeting))
 

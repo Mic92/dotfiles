@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill ops)
+(in-skill ops :needs (machine))
 
 (defparameter *ip-url* "https://ip.thalheim.io"
   "Answers with the address the request came from.")

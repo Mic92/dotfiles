@@ -334,6 +334,7 @@
   "(read|say) [me] [the|my|what's] [in] [the|my] clipboard"
   "what's in [the|my] clipboard"
   "what is in [the|my] clipboard"
+  :needs (desktop)
   :examples ("What's in my clipboard?" "Read the clipboard")
   (let ((text (output "wl-paste" "--no-newline" "--type" "text")))
     (if (null text)

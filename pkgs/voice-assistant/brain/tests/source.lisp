@@ -63,7 +63,7 @@
 (define-test http-goes-through-http-get
   :parent va-tests
   ;; It sets the user agent and timeout, and tests fake it.
-  (is equal '("effects") (files-using "\"curl\"" '("src" "skills"))))
+  (is equal '("effects" "needs") (files-using "\"curl\"" '("src" "skills"))))
 
 (define-test processes-go-through-effects
   :parent va-tests

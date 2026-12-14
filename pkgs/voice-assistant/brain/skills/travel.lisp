@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill travel)
+(in-skill travel :needs (maps))
 
 (defvar *home-file* nil
   "The file with the home address on its first line, or nil for

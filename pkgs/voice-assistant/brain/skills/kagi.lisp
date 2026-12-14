@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill kagi)
+(in-skill kagi :needs (search))
 
 (defreplies *thinking-fail*
   "The internet had nothing on that. Rare, but it happens."

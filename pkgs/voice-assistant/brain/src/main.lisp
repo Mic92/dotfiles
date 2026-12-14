@@ -33,6 +33,7 @@ there, as a private brain for one client, and exits with it, otherwise it is the
                              :name "va-eval server"))
     (cond (private (serve-one (pathname private) #'converse)
                    (sb-ext:exit :code 0))
-          (t (let ((server (listening-socket (merge-pathnames "brain.sock" (runtime-dir)))))
+          (t (setf *capabilities* :probe)
+             (let ((server (listening-socket (merge-pathnames "brain.sock" (runtime-dir)))))
                (tell-systemd-ready)
                (serve-socket server "va-protocol" #'converse))))))

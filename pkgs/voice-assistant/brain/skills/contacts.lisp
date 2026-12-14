@@ -3,7 +3,7 @@
 
 (in-package #:va)
 
-(in-skill contact)
+(in-skill contact :needs (contacts))
 
 (defn read-birthdays ((text string)) list
   "(name month day year) from `khard birthdays --parsable', one per line as
@@ -99,6 +99,7 @@ whole name or first name, exactly or sounding alike, but only one."
   :kind "Birthday"
   :slots ((name coalton:String))
   :parse (let ((p (slot "person"))) (and p (list p)))
+  :needs (contacts search)
   :examples ("When is Shannan's birthday?" "How many days until Bob's birthday?")
   (let ((p (person-named (split-words name) (read-birthdays (khard "birthdays"))))
         (today (context-today *context*)))
@@ -112,6 +113,7 @@ whole name or first name, exactly or sounding alike, but only one."
   :kind "Age"
   :slots ((name coalton:String))
   :parse (let ((p (slot "person"))) (and p (list p)))
+  :needs (contacts search)
   :examples ("How old is Shannan?")
   (let ((p (person-named (split-words name) (read-birthdays (khard "birthdays"))))
         (today (context-today *context*)))

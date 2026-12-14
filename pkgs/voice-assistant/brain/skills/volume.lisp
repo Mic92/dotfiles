@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill volume)
+(in-skill volume :needs (speaker))
 
 (defreplies *up*
   "Louder it is. Party time!"

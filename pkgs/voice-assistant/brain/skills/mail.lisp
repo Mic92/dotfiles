@@ -2,7 +2,7 @@
 
 (in-package #:va)
 
-(in-skill info :continued t)
+(in-skill info :continued t :needs (mail))
 
 (defparameter *inbox* "folder:thalheim.io"
   "The notmuch query for mail sent to me, rather than lists and spam.")
