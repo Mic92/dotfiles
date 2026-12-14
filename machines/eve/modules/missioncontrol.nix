@@ -11,8 +11,8 @@
       shoppingUser = "missioncontrol@thalheim.io";
       shoppingPasswordFile = "/run/bunker-creds.sock";
       # Open Food Facts names a product in the language its entry was
-      # started in; the household wants German ones where there are any.
-      productsLanguage = "de";
+      # started in; the household writes its lists in English.
+      productsLanguage = "en";
       # Photos of the shopping, receipts and date prints are read by the
       # Qwen behind the local gateway (see ./litellm.nix).
       visionUrl = "http://localhost:${toString config.services.litellm.port}/v1";
