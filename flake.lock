@@ -777,19 +777,16 @@
     },
     "nix-tree-rs": {
       "inputs": {
-        "flake-parts": [
-          "flake-parts"
-        ],
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1796119815,
-        "narHash": "sha256-4uCniGOWgJFEOEH0dbLxse+bDMNLMppK308tQCkj3fU=",
+        "lastModified": 1796909820,
+        "narHash": "sha256-Ea2mteqOicpqkpbAJ4wezFfnpqYl76tBmXJ2hOdnpSk=",
         "owner": "Mic92",
         "repo": "nix-tree-rs",
-        "rev": "c9d66e13de0621b7dd8372736199be3df1ad45c2",
+        "rev": "911d5f9801800d54c06eca6cd1a4537126482b35",
         "type": "github"
       },
       "original": {
