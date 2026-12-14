@@ -174,12 +174,35 @@ high and low and the chance of rain."
   "The weather service ghosted me."
   "The weather is a mystery today. Like your commit history.")
 
+(defvar *place-file* nil
+  "The file with the place we are at on its first line, or nil for
+voice-assistant/place in the config directory.")
+
+(defn here () (or null string)
+  (config-line (or *place-file* (config-path "place"))))
+
+(defn lost-p ((place (or null string))) boolean
+  "Whether nobody knows where the weather is asked for. At the microphone
+the service guesses right from our address; for anybody else that is the
+address of this machine, not theirs."
+  (and (null place) *origin* (null (here))))
+
+(defn wttr ((place (or null string))) (or null string)
+  "The forecast for PLACE, or for here."
+  (and (not (lost-p place))
+       (http-get (format nil "https://wttr.in/~a?format=j1"
+                         (substitute #\+ #\Space (or place (here) ""))))))
+
+(defn no-weather ((place (or null string))) string
+  (if (lost-p place)
+      "I don't know where you are. Name a place."
+      (pick *no-weather*)))
+
 (defn weather ((day (integer 0)) (place (or null string)) (part (or null (integer 0)))) reply
-  (let* ((raw (http-get (format nil "https://wttr.in/~a?format=j1"
-                                (substitute #\+ #\Space (or place "")))))
+  (let* ((raw (wttr place))
          (w (and raw (parse-weather raw day part))))
     (if (null w)
-        (live "Weather" "" (pick *no-weather*))
+        (live "Weather" "" (no-weather place))
         (let* ((what (weather-text w day place part))
                (desc (string-downcase (forecast-cond w)))
                (wet (or (>= (forecast-rain w) 60)
@@ -284,8 +307,6 @@ high and low and the chance of rain."
                                       (sky-humidity s)))
       (t (format nil "No idea, I'm not a meteorologist.")))))
 
-(defn wttr ((place (or null string))) (or null string)
-  (http-get (format nil "https://wttr.in/~a?format=j1" (substitute #\+ #\Space (or place "")))))
 
 (defn refine-weather-ask ((previous action) (ws words)) (or null action)
   "\"and tomorrow?\" after \"will it rain?\""
@@ -320,7 +341,7 @@ high and low and the chance of rain."
          (s (and raw (sky raw day part (hour)))))
     (if s
         (live "Weather" what (weather-verdict what s))
-        (live "Weather" "" (pick *no-weather*)))))
+        (live "Weather" "" (no-weather place)))))
 
 (defslot "sun-move" (ws next)
   (cond ((member (unwords ws) '("set" "go down" "goes down") :test #'string=) "sunset")
@@ -346,4 +367,4 @@ high and low and the chance of rain."
     (if (and at (plusp (length at)))
         (live "Sun" at (format nil "~:(~a~) ~a is at ~a." event
                                (nth day '("today" "tomorrow" "the day after tomorrow")) at))
-        (live "Sun" "" (pick *no-weather*)))))
+        (live "Sun" "" (no-weather nil)))))

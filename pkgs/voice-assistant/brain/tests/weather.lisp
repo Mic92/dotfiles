@@ -79,3 +79,23 @@
     (parses-as "Info(Sun(~s, ~d))"
                '(("When does the sun set?" "sunset" 0) ("When is sunrise tomorrow?" "sunrise" 1)
                  ("What time is sunset?" "sunset" 0)))))
+
+(define-test weather-is-for-where-we-are
+  :parent va-tests
+  (flet ((asked () (alexandria:lastcar (first (va:fake-effects (va::wttr nil))))))
+    (uiop:with-temporary-file (:pathname file :stream out)
+      (write-line "Garching bei Muenchen" out)
+      (finish-output out)
+      (let ((va::*place-file* file))
+        (is equal "https://wttr.in/Garching+bei+Muenchen?format=j1" (asked))
+        (is equal "https://wttr.in/Oslo?format=j1"
+            (alexandria:lastcar (first (va:fake-effects (va::wttr "Oslo")))))))
+    (let ((va::*place-file* #p"/nonexistent/place"))
+      ;; At the microphone the service may guess from our address.
+      (is equal "https://wttr.in/?format=j1" (asked))
+      ;; For the kitchen that would be the weather of a data centre.
+      (let ((va::*origin* "web/kitchen"))
+        (is equal nil (va:fake-effects (va::wttr nil)))
+        (is equal "I don't know where you are. Name a place."
+            (va::reply-speech (va:fake-effects-value (va::weather 0 nil nil))))
+        (true (va:fake-effects (va::wttr "Oslo")))))))
