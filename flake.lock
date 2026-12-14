@@ -1005,11 +1005,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796264913,
-        "narHash": "sha256-VWC4cx6aV2pbO+t7Qg/mbIpwas2OzC1e6CWjjeoxH+w=",
+        "lastModified": 1796869627,
+        "narHash": "sha256-x6+PQeQCvSdMKkxQk+F8Mgw56ZEl+lu7xIq7k09DANI=",
         "owner": "nix-community",
         "repo": "srvos",
-        "rev": "4e0da055c73acb4875ab6eef1589d5b16c0a2922",
+        "rev": "4fd981efb2b0030ebd00eeefd1d3ab3d49105f82",
         "type": "github"
       },
       "original": {
