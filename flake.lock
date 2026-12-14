@@ -577,6 +577,26 @@
         "type": "github"
       }
     },
+    "missioncontrol": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797241061,
+        "narHash": "sha256-OdVIjdLVESp26/ItrTXlKaEBEQVaWt0K9D+dpekUl2U=",
+        "ref": "refs/heads/main",
+        "rev": "ac589f6f4b0cdc3d7fd8187bc82c2041ad74600e",
+        "revCount": 195,
+        "type": "git",
+        "url": "https://knot.thalheim.io/mic92.thalheim.io/missioncontrol"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://knot.thalheim.io/mic92.thalheim.io/missioncontrol"
+      }
+    },
     "niks3": {
       "inputs": {
         "nixpkgs": [
@@ -924,6 +944,7 @@
         "kartei": "kartei",
         "llm-agents": "llm-agents",
         "mics-skills": "mics-skills",
+        "missioncontrol": "missioncontrol",
         "niks3": "niks3",
         "nix": "nix",
         "nix-casks": "nix-casks",

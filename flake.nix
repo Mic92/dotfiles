@@ -92,6 +92,11 @@
     flakelet-nginx.url = "github:Mic92/flakelet-nginx";
     flakelet-postgres.url = "github:Mic92/flakelet-postgres";
 
+    # The kitchen dashboard, deployed to eve as a flakelet from there. Its
+    # repository is also where the voice assistant lives.
+    missioncontrol.url = "git+https://knot.thalheim.io/mic92.thalheim.io/missioncontrol";
+    missioncontrol.inputs.nixpkgs.follows = "nixpkgs";
+
     nixbot.url = "git+https://github.com/Mic92/nixbot?shallow=1&ref=main";
     nixbot.inputs.nixpkgs.follows = "nixpkgs";
 
