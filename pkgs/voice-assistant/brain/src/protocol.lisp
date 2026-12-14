@@ -82,11 +82,12 @@ sent before it carry the id too."
     (maphash (lambda (k v) (setf (gethash k reply) v)) body)
     reply))
 
-(defn answer-line ((line string)) string
-  (let ((msg (parse-json line)))
-    (jzon:stringify (if (hash-table-p msg)
-                        (answer msg)
-                        (object "id" 'null "type" "error" "message" "not a JSON object")))))
+(defn answer-json ((msg json)) string
+  (jzon:stringify (if (hash-table-p msg)
+                      (answer msg)
+                      (object "id" 'null "type" "error" "message" "not a JSON object"))))
+
+(defn answer-line ((line string)) string (answer-json (parse-json line)))
 
 (defn converse ((stream stream)) null
   "Answer each request line on STREAM until the other side hangs up."
