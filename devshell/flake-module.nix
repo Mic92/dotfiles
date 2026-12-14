@@ -10,10 +10,6 @@ let
     "gdb/*"
     "zsh/*"
   ];
-  lispIncludes = [
-    "pkgs/voice-assistant/brain/*.lisp"
-    "pkgs/voice-assistant/brain/*.asd"
-  ];
 
   treefmt = pkgs.treefmt.withConfig {
     name = "treefmt";
@@ -93,17 +89,6 @@ let
           "follow"
         ];
         includes = [ "flake.nix" ];
-      };
-
-      lisp-indent = {
-        command = lib.getExe' (pkgs.callPackage ../pkgs/lisp-indent { }) "lisp-indent";
-        includes = lispIncludes;
-      };
-      mallet = {
-        command = lib.getExe' (pkgs.callPackage ../pkgs/mallet { }) "mallet";
-        includes = lispIncludes;
-        excludes = [ "pkgs/voice-assistant/brain/.mallet.lisp" ];
-        priority = 1;
       };
 
       stylua = {
