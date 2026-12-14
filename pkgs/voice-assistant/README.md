@@ -14,6 +14,21 @@ for details.
     several for a big one: `self.lisp` continues `chat.lisp`.
   - `brain/tests/*.lisp`: tests. New files go into `voice-assistant-brain.asd`.
 - `tests/golden.tsv`: sentences and the command each must parse to.
+- `plan.md`: the assistant on several machines, and how far that is.
+
+## More than one machine
+
+- A skill says what it needs of the machine with `(in-skill name :needs
+  (speaker))`; a single command overrides that with `:needs`. The
+  capabilities and how each is detected are in `brain/src/needs.lisp`.
+- The brain also takes its messages over HTTP on `http.sock`:
+  ```sh
+  curl --unix-socket "$XDG_RUNTIME_DIR/voice-assistant/http.sock" http://brain/ \
+    -d '{"type":"heard","text":"roll a die","now":36000,"today":20801,"origin":"me"}'
+  ```
+  Callers there are never treated as sitting at the machine.
+- On eve it runs as `voice-assistant-brain.service` for missioncontrol's
+  assistant page.
 
 ## Making a change
 

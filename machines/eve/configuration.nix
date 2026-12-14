@@ -57,6 +57,7 @@
     ./modules/knot
     ./modules/mastodon-hnbot.nix
     ./modules/missioncontrol.nix
+    ./modules/voice-assistant.nix
     ./modules/network.nix
     ./modules/nextcloud.nix
     ./modules/nginx/default.nix
