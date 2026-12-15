@@ -96,6 +96,7 @@
     # repository is also where the voice assistant lives.
     missioncontrol.url = "git+https://knot.thalheim.io/mic92.thalheim.io/missioncontrol";
     missioncontrol.inputs.nixpkgs.follows = "nixpkgs";
+    missioncontrol.inputs.mics-skills.follows = "mics-skills";
 
     nixbot.url = "git+https://github.com/Mic92/nixbot?shallow=1&ref=main";
     nixbot.inputs.nixpkgs.follows = "nixpkgs";

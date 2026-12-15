@@ -577,30 +577,11 @@
         "type": "github"
       }
     },
-    "mics-skills_2": {
-      "inputs": {
-        "nixpkgs": [
-          "missioncontrol",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796116211,
-        "narHash": "sha256-k+XLmVBxxalBgnLXaCCNzjaVunBQj/EFIUqvpnJuNSA=",
-        "owner": "Mic92",
-        "repo": "mics-skills",
-        "rev": "26c89f39e5f322ab01d8f206f7fc612e9c458670",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Mic92",
-        "repo": "mics-skills",
-        "type": "github"
-      }
-    },
     "missioncontrol": {
       "inputs": {
-        "mics-skills": "mics-skills_2",
+        "mics-skills": [
+          "mics-skills"
+        ],
         "nixpkgs": [
           "nixpkgs"
         ]
