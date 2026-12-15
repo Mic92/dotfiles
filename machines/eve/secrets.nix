@@ -65,6 +65,10 @@ in
       grafana."password@loki" = groups.loki.secrets.password;
 
       missioncontrol.caldav-password = ldapPassword;
+      # The assistant in the kitchen: a Kagi session link to search the
+      # web with and a Google Maps API key for routes.
+      missioncontrol.search-session = kinds.external { };
+      missioncontrol.maps-key = kinds.external { };
 
       # lldap-ensure sets the password of every user it creates.
       lldap-ensure = {

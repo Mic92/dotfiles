@@ -19,6 +19,9 @@
       visionModel = "qwen3.8-27b";
       # The file the hermes module has written for its container.
       visionKeyFile = config.services.bunker-creds.files.litellm-master-key.path;
+      # What the assistant looks up on the web and its routes.
+      searchSessionFile = "/run/bunker-creds.sock";
+      mapsKeyFile = "/run/bunker-creds.sock";
     };
   };
 
