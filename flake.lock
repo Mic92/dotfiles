@@ -587,11 +587,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797356866,
-        "narHash": "sha256-U/OwDcVtJjfvbdO0/hRvoufNYnLouAILTJEZPa/1K8Y=",
+        "lastModified": 1797364536,
+        "narHash": "sha256-upsXlMKWO1hkeGt8JmYWjF3AjS1O7J7bI8YRqyULCPo=",
         "ref": "refs/heads/main",
-        "rev": "5209a17d78ccf478823d460ce50a18620ec75dfe",
-        "revCount": 328,
+        "rev": "3d696d4d5b14513a7a0642fcb3f24233c1ec6c6e",
+        "revCount": 335,
         "type": "git",
         "url": "https://knot.thalheim.io/mic92.thalheim.io/missioncontrol"
       },
