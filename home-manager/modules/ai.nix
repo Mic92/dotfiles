@@ -182,7 +182,6 @@ in
     herdrApp
     # hc: herdr-app only puts it on its own PATH
     herdrCore
-    pkgs.pueue
     # interpreter for the pi-agent-extensions nushell tool
     pkgs.nushell
   ]
