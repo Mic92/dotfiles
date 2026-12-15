@@ -544,11 +544,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796993132,
-        "narHash": "sha256-Y/M9Gz/HSZfmsW3wlGARfJe+W9x+XY3osBjzOyGcAtw=",
+        "lastModified": 1797357990,
+        "narHash": "sha256-bIMqBY2g/8jeTmaidy6QCM+NkmWVOnQ58PbXftsP0mM=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "2bc8d3a15ef31587a65e7e3804a087eac103b169",
+        "rev": "f7126c5ec6c37d190f04b2f5b3c5fc9a9b1bbb6c",
         "type": "github"
       },
       "original": {
@@ -842,10 +842,10 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796698402,
-        "narHash": "sha256-L7db8lBOKVy6kQvAvAZesWrooxg8VHEQkzVlzHMTILs=",
+        "lastModified": 1797364558,
+        "narHash": "sha256-PxnF1f48hLA1Y1cetN8+WqIwD/cudlZepQSSHUHoaTU=",
         "ref": "main",
-        "rev": "43ecf15fff12f2a46216e722098f7d8c01bec53d",
+        "rev": "bdd27bc0d3ff80b3255117429d17077841547bdd",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/Mic92/nixpkgs"

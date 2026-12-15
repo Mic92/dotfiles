@@ -10,7 +10,7 @@ let
     patches = (old.patches or [ ]) ++ [
       ./patches/0001-Accept-imported-legacy-password-hashes-upgrade-to-OP.patch
     ];
-    cargoHash = "sha256-Ik8IZnADCcpn0WBfptHi7sf0uREJjOE2jCV8LP/EyBE=";
+    cargoHash = "sha256-mHl9IwUK1eK7qnUYYWlF94Rq+ITlDpg4Qs6LMLVnmEg=";
   });
   credentialsDir = "/run/credentials/lldap.service";
 in
