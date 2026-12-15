@@ -59,9 +59,9 @@
 
 ## Running programs
 
-- CRITICAL: ALWAYS use the `queue` skill for ANY command that might take longer
-  than 10 seconds (nix build, merge-when-green, test runs, make, ninja, cargo)
-  to avoid tool timeouts.
+- CRITICAL: ALWAYS use the `herdr-core` skill (`hc run --bg`, `hc wait`) for ANY
+  command that might take longer than 10 seconds (nix build, merge-when-green,
+  test runs, make, ninja, cargo) to avoid tool timeouts.
 
 ## Search
 

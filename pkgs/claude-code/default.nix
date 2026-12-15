@@ -8,7 +8,6 @@ writeShellApplication {
   name = "claude";
   runtimeInputs = [
     claude-code
-    pkgs.pueue
   ];
   text = ''
     set -euo pipefail
@@ -18,11 +17,6 @@ writeShellApplication {
 
     # Add ~/.local/bin to PATH for user scripts to shut-up claude warnings
     export PATH="$HOME/.local/bin:$PATH"
-
-    # Start pueued daemon if not already running
-    if ! pueue status &>/dev/null; then
-      pueued -d >/dev/null 2>&1 || true
-    fi
 
     # Run the actual claude command
     exec claude "$@"

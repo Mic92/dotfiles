@@ -113,7 +113,6 @@ in
       "db-cli"
       "gmaps-cli"
       "kagi-search"
-      "queue"
       "screenshot-cli"
     ];
   };
@@ -173,10 +172,7 @@ in
     nixbot-cli
     selfPkgs.claude-code
     selfPkgs.pim
-    (pkgs.writeShellScriptBin "pi" ''
-      ${pkgs.pueue}/bin/pueued -d >/dev/null 2>&1 || true
-      exec ${selfPkgs.pi}/bin/pi "$@"
-    '')
+    selfPkgs.pi
     aiTools.tuicr
     aiTools.openspec
     aiTools.ccstatusline
