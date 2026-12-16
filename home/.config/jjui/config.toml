@@ -26,6 +26,13 @@ icons = true
 [preview]
 show_at_start = false
 
+# render diffs with delta (styled by [delta] in ~/.gitconfig) via the `jj delta` alias
+[preview.object.file]
+command = ["delta", "diff", "-r", "$object.change_id", "$object.value"]
+
+[preview.object.revision]
+command = ["delta", "show", "-r", "$object.change_id"]
+
 # enter: descend into the revision's files like lazygit; the preview then
 # follows the cursor through the tree
 [[actions]]
@@ -41,6 +48,38 @@ key = "enter"
 action = "view_files"
 scope = "revisions"
 desc = "files"
+
+# d in the file tree: full-screen diff through delta, like the preview
+[[actions]]
+name = "file_diff"
+lua = """
+local file = jjui.context.file()
+if not file then return end
+local out = jj("delta", "diff", "-r", jjui.context.change_id(), file)
+if out then jjui.diff.show(out) end
+"""
+
+[[bindings]]
+key = "d"
+action = "file_diff"
+scope = "revisions.details"
+desc = "diff"
+
+# d on a revision: the same through delta
+[[actions]]
+name = "revision_diff"
+lua = """
+local rev = jjui.context.change_id()
+if not rev then return end
+local out = jj("delta", "diff", "-r", rev)
+if out then jjui.diff.show(out) end
+"""
+
+[[bindings]]
+key = "d"
+action = "revision_diff"
+scope = "revisions"
+desc = "diff"
 
 # enter in the file tree: collapse or expand a directory, open a file in
 # $EDITOR. The preview already shows the diff, so enter goes one step further.
