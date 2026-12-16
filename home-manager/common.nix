@@ -28,8 +28,8 @@
         src = fetchFromGitHub {
           owner = "Mic92";
           repo = "jjui";
-          rev = "55b4fe40f9269da5d04ff77643347fda77975147";
-          hash = "sha256-hKyu+xvEyhRb3lCRlhhO0eqtuChNNdSsn8xw65bl9BM=";
+          rev = "88db117d58a55061b72e6b457108f410bb8a25be";
+          hash = "sha256-GbB8AhXS+086G9Ny2C2xuQW+oGxne9fITJsONPsyEx4=";
         };
         vendorHash = "sha256-Hge8uWUMu4DTcvQJdIg7/P3qRJjEhLWowF1VOE3OR2c=";
       }))

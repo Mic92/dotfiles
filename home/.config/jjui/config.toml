@@ -81,27 +81,22 @@ action = "revision_diff"
 scope = "revisions"
 desc = "diff"
 
-# enter in the file tree: collapse or expand a directory, open a file in
-# $EDITOR. The preview already shows the diff, so enter goes one step further.
-# This is the file on disk, also when the cursor is in an older revision.
+# e in the file tree: open the file on disk in $EDITOR. enter opens its hunks,
+# and enter there opens the editor at the hunk.
 [[actions]]
-name = "file_enter"
+name = "file_edit"
 lua = '''
 local file = jjui.context.file()
-if not file then return end
-if file:sub(-1) == "/" then
-  jjui.revisions.details.toggle_collapse()
-else
-  local quoted = "'" .. file:gsub("'", "'\\''") .. "'"
-  exec_shell('cd "$(jj root)" && ${EDITOR:-nvim} ' .. quoted)
-end
+if not file or file:sub(-1) == "/" then return end
+local quoted = "'" .. file:gsub("'", "'\\''") .. "'"
+exec_shell('cd "$(jj root)" && ${EDITOR:-nvim} ' .. quoted)
 '''
 
 [[bindings]]
-key = ["enter", "e"]
-action = "file_enter"
+key = "e"
+action = "file_edit"
 scope = "revisions.details"
-desc = "edit / collapse"
+desc = "edit file"
 
 # enter is taken by view_files; "m" as in message
 [[bindings]]
