@@ -12,6 +12,7 @@ email = "joerg@thalheim.io"
 
 [templates]
 log = 'log_oneline_terse'
+op_log = 'op_log_oneline_terse'
 
 [template-aliases]
 # lazygit-style initials: "Jörg Thalheim" -> "JT", "dependabot[bot]" -> "de"
@@ -19,6 +20,31 @@ log = 'log_oneline_terse'
 if(sig.name().contains(" "),
   sig.name().first_line().substr(0, 1) ++ sig.name().replace(regex:"^\\S+\\s+", "").substr(0, 1),
   if(sig.name(), sig.name().substr(0, 2), sig.email().local().substr(0, 2)))
+'''
+# One line per evolog entry: what changed it and when. Overrides the builtin
+# rather than templates.evolog because jjui asks for this name explicitly.
+builtin_evolog_compact = '''
+separate(" ",
+  format_short_change_id_with_change_offset(commit),
+  format_short_commit_id(commit.commit_id()),
+  if(commit.hidden(), label("hidden", "(hidden)")),
+  label("timestamp", commit.committer().timestamp().ago()),
+  if(commit.empty(), label("empty", "(empty)")),
+  if(commit.description(), commit.description().first_line(),
+     label(if(commit.empty(), "empty"), description_placeholder)),
+  if(operation, label("separator", "--") ++ " " ++
+     operation.description().first_line().replace(regex:"([0-9a-f]{8})[0-9a-f]{32}", "$1")),
+) ++ "\n"
+'''
+# One line per operation; user, workspace and arguments are in `jj op show`.
+op_log_oneline_terse = '''
+label(if(current_operation, "current_operation"),
+  if(root, format_root_operation(self),
+    separate(" ",
+      format_short_operation_id(id),
+      label("time", time.end().ago()),
+      description.first_line().replace(regex:"([0-9a-f]{8})[0-9a-f]{32}", "$1"),
+    ) ++ "\n"))
 '''
 # one line per commit; author/timestamp are noise in personal repos
 log_oneline_terse = '''
