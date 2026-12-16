@@ -3,6 +3,10 @@
 # shared with `jj log`, defined in jj/config.toml
 template = 'log_oneline_terse'
 
+[revisions.details]
+# needs a Nerd Font
+icons = true
+
 [ui.colors]
 # tokyonight-night; default "bright black" selection is invisible on dark bg
 ":selected" = { bg = "#283457" }
@@ -22,21 +26,84 @@ template = 'log_oneline_terse'
 [preview]
 show_at_start = false
 
-# enter: full-screen review of the revision in tuicr; :q returns to jjui
+# render diffs with delta (styled by [delta] in ~/.gitconfig) via the `jj delta` alias
+[preview.object.file]
+command = ["delta", "diff", "-r", "$object.change_id", "$object.value"]
+
+[preview.object.revision]
+command = ["delta", "show", "-r", "$object.change_id"]
+
+# enter: descend into the revision's files like lazygit; the preview then
+# follows the cursor through the tree
 [[actions]]
-name = "tuicr"
+name = "view_files"
 lua = """
-local rev = jjui.context.change_id()
-if rev then exec_shell("tuicr --no-update-check -r " .. rev) end
+jjui.revisions.open_details()
+jjui.revisions.details.move_down()
+if not jjui.ui.preview.visible() then jjui.ui.preview.toggle() end
 """
 
 [[bindings]]
 key = "enter"
-action = "tuicr"
+action = "view_files"
 scope = "revisions"
-desc = "tuicr"
+desc = "files"
 
-# enter is taken by tuicr; "m" as in message
+# d in the file tree: full-screen diff through delta, like the preview
+[[actions]]
+name = "file_diff"
+lua = """
+local file = jjui.context.file()
+if not file then return end
+local out = jj("delta", "diff", "-r", jjui.context.change_id(), file)
+if out then jjui.diff.show(out) end
+"""
+
+[[bindings]]
+key = "d"
+action = "file_diff"
+scope = "revisions.details"
+desc = "diff"
+
+# d on a revision: the same through delta
+[[actions]]
+name = "revision_diff"
+lua = """
+local rev = jjui.context.change_id()
+if not rev then return end
+local out = jj("delta", "diff", "-r", rev)
+if out then jjui.diff.show(out) end
+"""
+
+[[bindings]]
+key = "d"
+action = "revision_diff"
+scope = "revisions"
+desc = "diff"
+
+# enter in the file tree: collapse or expand a directory, open a file in
+# $EDITOR. The preview already shows the diff, so enter goes one step further.
+# This is the file on disk, also when the cursor is in an older revision.
+[[actions]]
+name = "file_enter"
+lua = '''
+local file = jjui.context.file()
+if not file then return end
+if file:sub(-1) == "/" then
+  jjui.revisions.details.toggle_collapse()
+else
+  local quoted = "'" .. file:gsub("'", "'\\''") .. "'"
+  exec_shell('cd "$(jj root)" && ${EDITOR:-nvim} ' .. quoted)
+end
+'''
+
+[[bindings]]
+key = ["enter", "e"]
+action = "file_enter"
+scope = "revisions.details"
+desc = "edit / collapse"
+
+# enter is taken by view_files; "m" as in message
 [[bindings]]
 key = "m"
 action = "revisions.open_inline_describe"

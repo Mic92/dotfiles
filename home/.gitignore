@@ -22,3 +22,5 @@ AGENTS.md
 .devenv*
 devenv.local.nix
 
+
+**/.claude/settings.local.json
