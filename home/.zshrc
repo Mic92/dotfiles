@@ -9,11 +9,6 @@ if [[ -n "$CODER" ]] && [[ -n "$STY" ]]; then
   screen -X truecolor on 2>/dev/null
 fi
 
-# Coder workspace integration
-if [[ -r /root/code/config/remote/zshrc ]]; then
-  ANT_PRISTINE_SHELL=1 source /root/code/config/remote/zshrc
-fi
-
 # early, fast invocation of herdr/tmux
 # - only if herdr/tmux is installed
 # - not in linux ttys
@@ -247,18 +242,6 @@ autoload colors; colors;
 autoload -Uz compinit
 compinit -C
 
-if [[ -n ${commands[workmux]} ]]; then
-  eval "$(workmux completions zsh)"
-  workmux-pr() {
-    if [[ $# -lt 1 ]]; then
-      echo "Usage: workmux-pr <PR_NUMBER> [workmux add options...]"
-      return 1
-    fi
-    local pr=$1; shift
-    workmux add --pr "$pr" --open-if-exists "$@"
-  }
-fi
-
 if [[ -n ${commands[fzf]} ]]; then
   source ~/.zsh-fzf-tab/fzf-tab.zsh
   if [ -n $TMUX ]; then
@@ -333,31 +316,6 @@ fi
 # Basic commands
 alias zcat='zcat -f'
 alias dd='dd status=progress'
-
-
-jt() {
-  local tmpdir
-  tmpdir=$(mktemp -d)
-  trap 'rm -rf "$tmpdir"' EXIT
-  lazyworktree -output-selection "$tmpdir/out" "$@"
-  dir=$(<"$tmpdir/out")
-  if [[ -d "$dir" ]]; then
-    echo "$dir"
-    direnv allow "$dir"
-    cd "$dir" && [[ -f .envrc ]]
-  fi
-  unset dir
-}
-
-ct() {
-  local dir
-  dir=$(lazyworktree create "$@")
-  if [[ -d "$dir" ]]; then
-    echo "$dir"
-    direnv allow "$dir"
-    cd "$dir" && [[ -f .envrc ]]
-  fi
-}
 
 rg() {
   local pager=($PAGER)
