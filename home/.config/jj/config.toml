@@ -86,9 +86,6 @@ separate(" ",
 "diff modified" = "#7aa2f7"
 
 [aliases]
-# `jj delta diff ...`: any diff-printing command rendered by delta without a
-# pager. For jjui's preview, which takes a jj argv and cannot pipe. The width
-# is the preview's ($COLUMNS) or, for a full-screen diff, the terminal's.
-# No colour from jj: delta shows already-coloured lines as they are instead of
-# syntax highlighting them.
+# `jj delta diff ...`: pipe a diff through delta, for jjui, which cannot pipe.
+# jj must not colour it, or delta skips syntax highlighting.
 delta = ["util", "exec", "--", "sh", "-c", 'w=${COLUMNS:-$(stty size </dev/tty 2>/dev/null | cut -d" " -f2)}; jj "$@" --git --color never --ignore-working-copy | delta --paging never --width "${w:-80}"', "sh"]
