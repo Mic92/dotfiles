@@ -61,6 +61,19 @@ let
       'const name = c.named ? label(c, lead) : `''${c.index} ''${label(c, lead)}`;'
   '';
   # The agents list without program icons: every row is pi anyway.
+  # herdr-app keeps per-machine state (zoom, layout options) in its settings,
+  # so the live file is a merge instead of a symlink into this repo.
+  herdrAppSettings = pkgs.writeShellScript "herdr-app-settings" ''
+    live=''${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app/settings.json
+    if [ -e "$live" ]; then
+      ${lib.getExe pkgs.jq} -s '.[0] * .[1]' "$live" ${./herdr/app-settings.json} > "$live.new"
+      mv "$live.new" "$live"
+    else
+      # -L: a dangling symlink into the repo would be written through
+      [ ! -L "$live" ] || rm "$live"
+      install -Dm644 ${./herdr/app-settings.json} "$live"
+    fi
+  '';
   herdrAgents = pkgs.runCommand "herdr-app-agents-plain" { } ''
     cp -r ${herdrAppSrc}/defaults/mods/agents $out
     chmod -R u+w $out
@@ -130,6 +143,10 @@ in
   # Copied out so the 90MB source tree stays out of the profile closure.
   home.file.".claude/skills/herdr-core".source = pkgs.runCommand "herdr-core-skill" { } ''
     cp -r ${aiTools.herdr-core.src}/skills/herdr-core $out
+  '';
+
+  home.activation.herdrAppSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${herdrAppSettings}
   '';
 
   # recursive: the app writes jsconfig.json and .d.ts files next to each mod.
