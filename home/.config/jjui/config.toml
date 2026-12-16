@@ -131,3 +131,21 @@ key = "E"
 action = "squash_interactive"
 scope = "revisions"
 desc = "squash -i"
+
+# F: `git pull --rebase` for jj. Commits that already landed on trunk become
+# empty and are dropped, so a merged branch cleans itself up.
+[[actions]]
+name = "pull_rebase"
+lua = """
+local _, err = jj("git", "fetch", "--all-remotes")
+if err then flash({ text = err, error = true, sticky = true }); return end
+_, err = jj("rebase", "-b", "@", "-d", "trunk()", "--skip-emptied")
+if err then flash({ text = err, error = true, sticky = true }) else flash("rebased onto trunk") end
+jjui.revisions.refresh()
+"""
+
+[[bindings]]
+key = "F"
+action = "pull_rebase"
+scope = "revisions"
+desc = "pull --rebase"
