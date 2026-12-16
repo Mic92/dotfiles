@@ -3,6 +3,10 @@
 # shared with `jj log`, defined in jj/config.toml
 template = 'log_oneline_terse'
 
+[revisions.details]
+# needs a Nerd Font
+icons = true
+
 [ui.colors]
 # tokyonight-night; default "bright black" selection is invisible on dark bg
 ":selected" = { bg = "#283457" }
@@ -22,21 +26,45 @@ template = 'log_oneline_terse'
 [preview]
 show_at_start = false
 
-# enter: full-screen review of the revision in tuicr; :q returns to jjui
+# enter: descend into the revision's files like lazygit; the preview then
+# follows the cursor through the tree
 [[actions]]
-name = "tuicr"
+name = "view_files"
 lua = """
-local rev = jjui.context.change_id()
-if rev then exec_shell("tuicr --no-update-check -r " .. rev) end
+jjui.revisions.open_details()
+jjui.revisions.details.move_down()
+if not jjui.ui.preview.visible() then jjui.ui.preview.toggle() end
 """
 
 [[bindings]]
 key = "enter"
-action = "tuicr"
+action = "view_files"
 scope = "revisions"
-desc = "tuicr"
+desc = "files"
 
-# enter is taken by tuicr; "m" as in message
+# enter in the file tree: collapse or expand a directory, open a file in
+# $EDITOR. The preview already shows the diff, so enter goes one step further.
+# This is the file on disk, also when the cursor is in an older revision.
+[[actions]]
+name = "file_enter"
+lua = '''
+local file = jjui.context.file()
+if not file then return end
+if file:sub(-1) == "/" then
+  jjui.revisions.details.toggle_collapse()
+else
+  local quoted = "'" .. file:gsub("'", "'\\''") .. "'"
+  exec_shell('cd "$(jj root)" && ${EDITOR:-nvim} ' .. quoted)
+end
+'''
+
+[[bindings]]
+key = ["enter", "e"]
+action = "file_enter"
+scope = "revisions.details"
+desc = "edit / collapse"
+
+# enter is taken by view_files; "m" as in message
 [[bindings]]
 key = "m"
 action = "revisions.open_inline_describe"
