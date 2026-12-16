@@ -23,13 +23,14 @@ export function plan({ spaces, panes, tops, home }) {
       const cwd = inTab[0]?.cwd;
       if (!cwd || inTab.some((p) => !p.terminal)) continue;
       const project = projectName(tops[cwd] ?? cwd, home);
-      if (project === space.name) continue;
+      const target = byName.get(project) ?? null;
+      if (target === space.id) continue;
       moves.push({
         tab: tab.id,
         name: tab.named ? tab.name : null,
         terminals: inTab.map((p) => p.terminal),
         project,
-        space: byName.get(project) ?? null,
+        space: target,
       });
     }
   }

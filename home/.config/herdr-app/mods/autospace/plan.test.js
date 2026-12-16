@@ -99,3 +99,19 @@ test("does not pick another machine's space as the target", () => {
   });
   assert.equal(moves[0].space, null);
 });
+
+test("merges spaces that ended up with the same name", () => {
+  const moves = plan({
+    spaces: [
+      space("sp1", "dotfiles", [["tb1"]]),
+      space("sp2", "dotfiles", [["tb2"]]),
+    ],
+    panes: [
+      pane("tb1", "t1", "/home/me/dotfiles"),
+      pane("tb2", "t2", "/home/me/dotfiles"),
+    ],
+    tops: {},
+    home: HOME,
+  });
+  assert.deepEqual(moves.map((m) => [m.tab, m.space]), [["tb2", "sp1"]]);
+});
