@@ -29,8 +29,6 @@ in
       chrome-tab-gc-extension
       app-windows-extension
       ;
-    # Stacked GitHub PRs from the command line
-    maiao = pkgs.callPackage ./maiao { };
     # herdr plugin (fork with OSC 52 clipboard fallback)
     herdr-pluck = pkgs.callPackage ./herdr-pluck { };
     # herdr plugin: sesh-style workspace picker
