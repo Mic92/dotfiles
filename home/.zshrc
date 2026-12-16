@@ -345,7 +345,7 @@ alias pgrep='pgrep -a'
 
 # System tools
 xalias top='htop'
-xalias lg='lazygit'
+xalias lg='jjui'
 xalias dig='q'
 alias free='free -g'
 alias fuser="fuser -v"
