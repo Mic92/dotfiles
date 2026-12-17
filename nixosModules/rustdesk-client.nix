@@ -6,7 +6,9 @@
 }:
 let
   cfg = config.services.rustdesk-client;
-  configFile = pkgs.writeText "RustDesk2.toml" ''
+  # f+ takes the content inline and, unlike C+, replaces an existing file,
+  # so a new key reaches machines that already have a config.
+  configLine = lib.replaceStrings [ "\n" ] [ "\\n" ] ''
     rendezvous_server = '${cfg.server}:21116'
     nat_type = 1
     serial = 0
@@ -47,6 +49,8 @@ in
     systemd.services.rustdesk = {
       description = "RustDesk";
       wantedBy = [ "multi-user.target" ];
+      # It keeps the config in memory and writes it back.
+      restartTriggers = [ configLine ];
       serviceConfig = {
         ExecStart = "${cfg.package}/bin/rustdesk --service";
         Restart = "always";
@@ -66,12 +70,12 @@ in
       # the public rendezvous servers and keeps syncing that back to user
       # configs via IPC.
       "d /root/.config/rustdesk 0700 root root -"
-      "C+ /root/.config/rustdesk/RustDesk2.toml 0600 root root - ${configFile}"
+      "f+ /root/.config/rustdesk/RustDesk2.toml 0600 root root - ${configLine}"
     ]
     ++ lib.flatten (
       map (user: [
         "d /home/${user}/.config/rustdesk 0755 ${user} users -"
-        "C+ /home/${user}/.config/rustdesk/RustDesk2.toml 0644 ${user} users - ${configFile}"
+        "f+ /home/${user}/.config/rustdesk/RustDesk2.toml 0644 ${user} users - ${configLine}"
         # Desktop shortcut following the current system closure (never stale).
         # Both English and German desktop dir names; ensure they are
         # user-owned so L+ does not create them as root.
