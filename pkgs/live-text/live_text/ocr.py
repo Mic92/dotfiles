@@ -2,8 +2,14 @@
 
 from __future__ import annotations
 
+import functools
+import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from rapidocr import RapidOCR
 
 
 @dataclass(frozen=True)
@@ -122,24 +128,52 @@ def _split_line_into_words(
     return result
 
 
-def run_ocr(image_path: Path) -> list[LineBox]:
-    """Run RapidOCR on an image and return lines with word-level boxes.
+@functools.cache
+def _prefer_openvino() -> None:
+    """Make RapidOCR's ONNX Runtime sessions try OpenVINO before the CPU provider.
+
+    OpenVINO runs the PaddleOCR models 2-3x faster than ONNX Runtime's own CPU
+    kernels with identical output, but RapidOCR has no setting to select it.
+    """
+    import onnxruntime
+    from rapidocr.inference_engine.onnxruntime.provider_config import ProviderConfig
+
+    provider = "OpenVINOExecutionProvider"
+    if provider not in onnxruntime.get_available_providers():
+        return
+
+    get_ep_list = ProviderConfig.get_ep_list
+
+    def patched(self: ProviderConfig) -> list[tuple[str, dict[str, object]]]:
+        return [(provider, {"device_type": "CPU"}), *get_ep_list(self)]
+
+    ProviderConfig.get_ep_list = patched
+
+
+def _create_engine() -> RapidOCR:
+    """Create the RapidOCR engine.
 
     Uses the English recognition model (set via LIVE_TEXT_REC_MODEL env var)
     which preserves spaces in Latin text.  Falls back to the bundled Chinese
     model if the env var is not set.
     """
-    import os
-
     from rapidocr import RapidOCR  # lazy import to avoid slow startup cost
 
-    params: dict[str, str] = {}
+    _prefer_openvino()
+
+    # Screen text is never upside down, and the angle classifier misjudges
+    # some lines, which then get flipped and dropped as unreadable.
+    params: dict[str, object] = {"Global.use_cls": False}
     rec_model = os.environ.get("LIVE_TEXT_REC_MODEL")
     if rec_model:
         params["Rec.model_path"] = rec_model
 
-    engine = RapidOCR(params=params if params else None)
-    result = engine(str(image_path))
+    return RapidOCR(params=params)
+
+
+def run_ocr(image_path: Path) -> list[LineBox]:
+    """Run RapidOCR on an image and return lines with word-level boxes."""
+    result = _create_engine()(str(image_path))
 
     if not result.txts:
         return []

@@ -6,7 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from live_text.ocr import LineBox, WordBox, _split_line_into_words, run_ocr
+from live_text.ocr import (
+    LineBox,
+    WordBox,
+    _create_engine,
+    _split_line_into_words,
+    run_ocr,
+)
 
 TEST_DIR = Path(__file__).parent
 TEST_IMAGE = TEST_DIR / "test_image.png"
@@ -128,6 +134,24 @@ def _has_rapidocr() -> bool:
         return True
     except ImportError:
         return False
+
+
+@pytest.mark.skipif(not _has_rapidocr(), reason="rapidocr not installed")
+class TestCreateEngine:
+    def test_skips_angle_classifier(self) -> None:
+        assert _create_engine().use_cls is False
+
+    def test_prefers_openvino_when_available(self) -> None:
+        import onnxruntime
+
+        if "OpenVINOExecutionProvider" not in onnxruntime.get_available_providers():
+            pytest.skip("onnxruntime built without OpenVINO")
+
+        engine = _create_engine()
+        for stage in (engine.text_det, engine.text_rec):
+            assert stage.session.session.get_providers()[0] == (
+                "OpenVINOExecutionProvider"
+            )
 
 
 @pytest.mark.skipif(not _has_rapidocr(), reason="rapidocr not installed")
