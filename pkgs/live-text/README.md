@@ -1,13 +1,11 @@
 # live-text
 
-Interactive OCR overlay for Wayland (niri, sway, etc.) — the Linux equivalent of
-macOS Live Text.
+OCR overlay for Wayland compositors such as niri and sway, similar to Live Text
+on macOS.
 
-Takes a screenshot (or reads an image from stdin/file), runs OCR using RapidOCR
-(PaddleOCR v4 via ONNX Runtime) and scans for QR codes/barcodes using pyzbar
-(zbar), then shows an interactive overlay where you can select text or codes,
-annotate with arrows/rectangles/text, and copy or save the result. OCR and
-barcode scanning run in parallel so the overlay appears instantly.
+live-text takes a screenshot or reads an image and finds the text, QR codes and
+barcodes in it. You can then select and copy them in an overlay. You can also
+draw on the screenshot and save it.
 
 ## Usage
 
@@ -35,15 +33,14 @@ grim - | live-text -
 
 The toolbar at the bottom lets you switch between four tools:
 
-- **Select** — Click or drag to select OCR-detected words or QR/barcodes
-- **Arrow** — Draw arrows on the screenshot
-- **Rect** — Draw rectangles on the screenshot
-- **Text** — Click to place text annotations
+- **Select**: click or drag to select words, QR codes or barcodes
+- **Arrow**: draw arrows
+- **Rect**: draw rectangles
+- **Text**: click to place text
 
-In annotation modes (Arrow, Rect, Text), a color palette is shown in the toolbar
-for picking the drawing color.
+Arrow, Rect and Text show a color palette in the toolbar.
 
-## Keybindings (in overlay)
+## Keybindings
 
 ### Text Selection (Select mode)
 
@@ -96,42 +93,3 @@ Right-click anywhere on the image to open a context menu with:
 | Ctrl+Shift+Z | Redo last undone annotation                          |
 | Ctrl+Y       | Redo last undone annotation                          |
 | Escape       | Quit (confirms first if unsaved annotations exist)   |
-
-## Niri keybindings
-
-| Key             | Action                                  |
-| --------------- | --------------------------------------- |
-| Mod+Shift+T     | Live Text: full screen OCR              |
-| Mod+Ctrl+T      | Live Text: region OCR                   |
-| Print           | Screenshot: region (niri built-in)      |
-| Ctrl+Print      | Screenshot: full screen (niri built-in) |
-| Alt+Print       | Screenshot: window (niri built-in)      |
-| Mod+Print       | Screenshot: annotate region (Satty)     |
-| Mod+Shift+Print | Screenshot: annotate screen (Satty)     |
-| Mod+Ctrl+Print  | Screenshot: region → clipboard          |
-
-## Architecture
-
-```
-live_text/
-├── barcode.py     # pyzbar (zbar) QR code and barcode scanner
-├── main.py        # CLI entry point, argument parsing, screenshot dispatch
-├── ocr.py         # RapidOCR wrapper, word-level bounding box splitting
-├── overlay.py     # GTK4 Layer Shell overlay (selection + annotation + toolbar)
-└── screenshot.py  # grim/slurp integration, niri/sway output detection
-```
-
-OCR and barcode scanning run in parallel background threads — the overlay shows
-a spinner until text detection completes, then word boxes and detected codes
-become clickable.
-
-## Dependencies
-
-- `grim` — Wayland screenshot
-- `rapidocr` — OCR engine (PaddleOCR v4 via ONNX Runtime)
-- `pyzbar` — QR code and barcode detection (via zbar)
-- `wl-copy` — Wayland clipboard
-- `notify-send` — Desktop notifications (save confirmation, no text detected)
-- GTK4 + gtk4-layer-shell — Overlay window
-- `slurp` — Region/window selection (for `--region` and `--window` modes)
-- `niri` or `swaymsg` — Focused output and window detection (auto-detected)
