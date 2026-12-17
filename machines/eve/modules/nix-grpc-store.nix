@@ -46,6 +46,18 @@ in
         role = "read-only";
       }
     ];
+    # Lassulus' nixbot; `write` cannot import unsigned paths, so PR builds
+    # are fine.
+    oidc.providers.lassulus-nixbot = {
+      issuer = "https://ci.lassul.us";
+      audience = "https://eve.thalheim.io";
+      bound_claims = {
+        effect = [ "build" ];
+        forge = [ "gitea" ];
+        repository_owner = [ "lass" ];
+      };
+      scopes = [ "write" ];
+    };
   };
 
   # ACME certs are group-readable by nginx
