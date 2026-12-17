@@ -27,7 +27,7 @@ in
 
     key = lib.mkOption {
       type = lib.types.str;
-      default = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPYd1Vk9KbTEEvQtxwhZYoPwZl/kS1LMjyg5AjL/0NKz rustdesk";
+      default = "5l+pDf87IVoj4l9HWH8efzC6vxKXQLQeSDkWWuqTbMM=";
       description = "RustDesk server public key";
     };
 

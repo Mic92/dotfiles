@@ -329,7 +329,24 @@ in
     env = kinds.envFile { KNOT_MASTER_KEY = groups.tangled-knot.secrets.master-key; };
   };
 
-  groups.rustdesk.secrets.key = kinds.sshKey { };
+  # hbbs wants the secret key of libsodium: base64 of seed and public key.
+  groups.rustdesk.secrets.key = mkKind {
+    outputs = [
+      "value"
+      "public-key"
+    ];
+    runtimeInputs = [ pkgs.openssl ];
+    script = ''
+      until
+        openssl genpkey -algorithm ed25519 -outform DER -out key.der
+        openssl pkey -inform DER -in key.der -pubout -outform DER | tail -c 32 > pub
+        base64 -w0 pub > "$out/public-key"
+        # hbbs avoids these too, the key ends up in file names of its clients
+        [[ $(< "$out/public-key") != */* ]]
+      do :; done
+      { tail -c 32 key.der; cat pub; } | base64 -w0 > "$out/value"
+    '';
+  };
 
   groups.bulwark.secrets.session-secret = kinds.random { format = "base64"; };
 
