@@ -63,6 +63,8 @@ in
       inherit (inputs'.secret-bunker-iroh) secret-bunker-iroh;
       iets = inputs'.iets.default;
     };
+    # iets build in the store of eve, with a client certificate of step-ca
+    eve-build = pkgs.callPackage ./eve-build { iets = inputs'.iets.default; };
   }
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
     alertmanager-bar = pkgs.callPackage ./alertmanager-bar { };
