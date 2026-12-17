@@ -42,6 +42,11 @@ in
         role = "trusted";
       }
       {
+        # lassulus@lassul.us
+        cn = "9b7eaf81-8f12-4cb5-b1ef-06a936d6d124";
+        role = "write";
+      }
+      {
         cn = "*.thalheim.io";
         role = "read-only";
       }
