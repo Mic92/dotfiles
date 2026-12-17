@@ -22,22 +22,6 @@ let
     ps.requests
   ]);
 
-  # On Darwin llm-agents ships the prebuilt release binary, so the source
-  # patch can only be applied on Linux.
-  herdrPackage =
-    if pkgs.stdenv.hostPlatform.isDarwin then
-      aiTools.herdr
-    else
-      aiTools.herdr.overrideAttrs (old: {
-        # remote.ssh_command plus stall-tolerant reconnects, maintained in
-        # herdr-eternal against the same herdr release.
-        patches =
-          (old.patches or [ ])
-          ++ map (name: "${inputs.herdr-eternal}/nix/patches/${name}") (
-            builtins.attrNames (builtins.readDir "${inputs.herdr-eternal}/nix/patches")
-          );
-      });
-
   # herdr-app's shipped layouts and mods are read-only and clones never get
   # upstream updates, so derive the personal variants from the packaged
   # source instead: a tab bar that labels unnamed tabs with their program
@@ -45,7 +29,7 @@ let
   # home/.config/herdr-app/layouts/mic92.json.
   herdrAppSrc = aiTools.herdr-app.src;
   # mods/copy-mode's ctrl-v needs a rectangular terminal.select.
-  # zsh reads the XTVERSION reply to skip auto-starting herdr/tmux, also
+  # zsh reads the XTVERSION reply to skip auto-starting tmux, also
   # over ssh.
   herdrCore = aiTools.herdr-core.overrideAttrs (old: {
     patches = (old.patches or [ ]) ++ [ ./herdr-core-xtversion.patch ];
@@ -66,12 +50,12 @@ let
   herdrAppSettings = pkgs.writeShellScript "herdr-app-settings" ''
     live=''${XDG_CONFIG_HOME:-$HOME/.config}/herdr-app/settings.json
     if [ -e "$live" ]; then
-      ${lib.getExe pkgs.jq} -s '.[0] * .[1]' "$live" ${./herdr/app-settings.json} > "$live.new"
+      ${lib.getExe pkgs.jq} -s '.[0] * .[1]' "$live" ${./herdr-app-settings.json} > "$live.new"
       mv "$live.new" "$live"
     else
       # -L: a dangling symlink into the repo would be written through
       [ ! -L "$live" ] || rm "$live"
-      install -Dm644 ${./herdr/app-settings.json} "$live"
+      install -Dm644 ${./herdr-app-settings.json} "$live"
     fi
   '';
   herdrAgents = pkgs.runCommand "herdr-app-agents-plain" { } ''
@@ -85,31 +69,7 @@ in
   imports = [
     inputs.mics-skills.homeModules.default
     ./librewolf.nix
-    ./herdr
   ];
-
-  programs.herdr = {
-    enable = true;
-    package = herdrPackage;
-    plugins = [
-      selfPkgs.herdr-pluck
-      selfPkgs.herdr-sesh
-      selfPkgs.herdr-autoname
-      selfPkgs.herdr-autospace
-    ];
-  };
-
-  xdg.configFile."herdr/autoname-hook.zsh".source = "${selfPkgs.herdr-autoname}/shell/hook.zsh";
-
-  # tmux-thumbs replacement: match sri and sha256 hashes for nix (@thumbs-regexp-1)
-  xdg.configFile."herdr/plugins/config/rmarganti.herdr-pluck/config.toml".text = ''
-    # OSC 52: wl-copy dies with the picker pane before the clipboard is read
-    clipboard = "osc52"
-
-    [[patterns]]
-    name = "nix-hash"
-    regex = '(sha256-[0-9a-zA-Z=/+]{44}|[0-9a-f]{7,40}|[0-9a-z]{52})'
-  '';
 
   programs.mics-skills = {
     enable = true;
@@ -129,14 +89,6 @@ in
       "screenshot-cli"
     ];
   };
-
-  # herdr's Pi integration: reports agent state/session to herdr.
-  home.file.".pi/agent/extensions/herdr-agent-state.ts".source =
-    "${herdrPackage.src}/src/integration/assets/pi/herdr-agent-state.ts";
-
-  # herdr's official agent skill: spawn panes/worktrees/agents from inside a
-  # herdr pane and wait for their results.
-  home.file.".claude/skills/herdr/SKILL.md".source = "${herdrPackage.src}/SKILL.md";
 
   # Stub that points agents at `hc --skill` / `herdr-app --skill`, which
   # always match the installed versions.

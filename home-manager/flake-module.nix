@@ -114,7 +114,7 @@ in
 
       eve = homeManagerConfiguration { extraModules = [ ./eve.nix ]; };
 
-      # headless machines that only run agents in herdr
+      # headless machines that only run agents
       agents = homeManagerConfiguration { extraModules = [ ./modules/ai.nix ]; };
     };
   };

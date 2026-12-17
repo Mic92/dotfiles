@@ -9,8 +9,8 @@ if [[ -n "$CODER" ]] && [[ -n "$STY" ]]; then
   screen -X truecolor on 2>/dev/null
 fi
 
-# early, fast invocation of herdr/tmux
-# - only if herdr/tmux is installed
+# early, fast invocation of tmux
+# - only if tmux is installed
 # - not in linux ttys
 # - no nested tmux sessions
 # - not in herdr-app (herdr-core terminals), which already multiplexes;
@@ -30,10 +30,8 @@ _in_herdr_core() {
   stty "$tty_state"
   [[ $reply == *'(herdr-core)'* ]]
 }
-if [[ "$TERM" != "linux" ]] && [[ "$TERM_PROGRAM" != WezTerm ]] && [[ -z "$TMUX" ]] && [[ -z "$HERDR_ENV" ]] && [[ "$INSIDE_EMACS" != "vterm" ]] && [[ -z "$STY" ]] && ! _in_herdr_core; then
-  if [[ -n ${commands[herdr]} ]]; then
-    herdr
-  elif [[ -n ${commands[tmux]} ]]; then
+if [[ "$TERM" != "linux" ]] && [[ "$TERM_PROGRAM" != WezTerm ]] && [[ -z "$TMUX" ]] && [[ "$INSIDE_EMACS" != "vterm" ]] && [[ -z "$STY" ]] && ! _in_herdr_core; then
+  if [[ -n ${commands[tmux]} ]]; then
     if [[ -n "$SSH_AUTH_SOCK" ]]; then
       tmux set-environment -g SSH_AUTH_SOCK "$SSH_AUTH_SOCK" 2>/dev/null
     fi
@@ -908,9 +906,6 @@ if [[ -f ~/.homesick/repos/homeshick/homeshick.sh ]]; then
 fi
 if [[ -f ~/.zsh-autopair/autopair.zsh ]]; then
   source ~/.zsh-autopair/autopair.zsh
-fi
-if [[ -f ~/.config/herdr/autoname-hook.zsh ]]; then
-  source ~/.config/herdr/autoname-hook.zsh
 fi
 
 if [[ "$TERM" == "linux" ]]; then # solarized-light
