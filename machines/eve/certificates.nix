@@ -10,6 +10,25 @@
 let
   inherit (config) groups;
   step = ./modules/step-ca;
+  # lassulus commits a CSR per worker, so the keys stay on his machines.
+  lassulusWorker =
+    host:
+    let
+      csr = ./modules/tribuchet/lassulus + "/${host}.csr";
+    in
+    mkKind {
+      inputs.ca = groups.tribuchet.secrets.ca;
+      # Committed through ship.publicFiles in modules/tribuchet.nix.
+      publish.value = "public";
+      # Sign again when the CSR changes.
+      validation = builtins.hashFile "sha256" csr;
+      runtimeInputs = [ pkgs.openssl ];
+      script = ''
+        printf 'subjectAltName=DNS:${host}.lassul.us\nextendedKeyUsage=clientAuth\n' > ext
+        openssl x509 -req -in ${csr} -CA "$in/ca.crt" -CAkey "$in/ca" \
+          -set_serial "0x$(openssl rand -hex 16)" -days 730 -extfile ext -out "$out/value"
+      '';
+    };
 in
 {
   # Only the renew effect reads the root key, no unit on eve loads it.
@@ -93,6 +112,9 @@ in
       mv worker.key "$out/worker-key"
     '';
   };
+
+  groups.tribuchet-atlas.secrets.crt = lassulusWorker "atlas";
+  groups.tribuchet-hephaestus.secrets.crt = lassulusWorker "hephaestus";
 
   hosts.eve.consumers = {
     bunker-file-step-ca-intermediate-key."intermediate-key@step-ca" =

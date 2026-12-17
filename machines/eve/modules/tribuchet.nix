@@ -32,6 +32,13 @@ in
     };
   };
 
+  # lassulus fetches his worker certificates from here, see
+  # machines/eve/certificates.nix.
+  ship.publicFiles = {
+    "tribuchet-atlas@public" = ./tribuchet/lassulus/atlas.crt;
+    "tribuchet-hephaestus@public" = ./tribuchet/lassulus/hephaestus.crt;
+  };
+
   services.flakelets.services.tribuchet-hub = {
     flake = "github:Mic92/tribuchet";
     output = "flakelets.hub";
