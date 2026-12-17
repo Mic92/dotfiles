@@ -1,0 +1,10 @@
+native_stacks = "auto"
+# jj descriptions are the source of truth, not edits made in the web UI
+sync_pr_content = "all"
+
+# skips the unauthenticated forge probe on first submit
+[hosts]
+"git.clan.lol" = "forgejo"
+"git.thalheim.io" = "forgejo"
+"git.ntd.one" = "forgejo"
+"git.geninf.io" = "forgejo"

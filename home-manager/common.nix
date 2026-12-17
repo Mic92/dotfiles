@@ -22,6 +22,7 @@
       nix-prefetch
       mergiraf
       jujutsu
+      stakk
       # fork: file tree in the details view, until it lands upstream
       (jjui.overrideAttrs (old: {
         version = "${old.version}-tree";
