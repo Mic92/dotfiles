@@ -56,6 +56,7 @@
      re-state the code
 - Use `gh` for GitHub (CI logs, issues, PRs)
 - Use `tea` for Gitea
+- Use `jj` and `stakk` for stacked PRs
 
 ## Running programs
 
