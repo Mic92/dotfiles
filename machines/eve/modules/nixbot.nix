@@ -80,7 +80,7 @@ in
           "codecov-token" = "/run/bunker-creds.sock";
           "effects-secret__github_colon_nix-community_slash_harmonia" = "/run/bunker-creds.sock";
           "effects-secret__github_colon_Mic92_slash_dotfiles" = "/run/bunker-creds.sock";
-          "effects-secret__github_colon_Mic92_slash_tincr" = "/run/bunker-creds.sock";
+          "effects-secret__github_colon_tincr_slash_tincr" = "/run/bunker-creds.sock";
         };
         # Raw nixbot-config.json; secret files are credential IDs from above.
         config = {
@@ -211,7 +211,7 @@ in
           effects_per_repo_secrets = {
             "github:nix-community/harmonia" = "effects-secret__github_colon_nix-community_slash_harmonia";
             "github:Mic92/dotfiles" = "effects-secret__github_colon_Mic92_slash_dotfiles";
-            "github:Mic92/tincr" = "effects-secret__github_colon_Mic92_slash_tincr";
+            "github:tincr/tincr" = "effects-secret__github_colon_tincr_slash_tincr";
           };
           effects_extra_sandbox_paths = [ ];
           effects_mountables_file = null;

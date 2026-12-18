@@ -110,7 +110,7 @@ in
         };
         # Signing keys of the F-Droid repository of tincr. The fingerprint
         # of the repository key is public.
-        "effects-secret__github_colon_Mic92_slash_tincr" = mkKind {
+        "effects-secret__github_colon_tincr_slash_tincr" = mkKind {
           outputs = [
             "value"
             "fingerprint"
