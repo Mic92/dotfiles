@@ -162,6 +162,7 @@ in
       bunker-file-vaultwarden-env."admin-token.env@vaultwarden_ldap" = eve.vaultwarden_ldap.admin-token;
 
       bunker-file-litellm-env."env@litellm" = groups.litellm.secrets.env;
+      bunker-file-litellm-nginx-auth."master-key@litellm" = groups.litellm.secrets.master-key;
     }
     # The hermes container gets each of its credentials as a file.
     (file "hermes" "slack-bot-token")

@@ -15,7 +15,7 @@
       productsLanguage = "en";
       # Photos of the shopping, receipts and date prints are read by the
       # Qwen behind the local gateway (see ./litellm.nix).
-      visionUrl = "http://localhost:${toString config.services.litellm.port}/v1";
+      visionUrl = "http://[::1]:${toString config.services.litellm.port}/v1";
       visionModel = "qwen";
       # The file the hermes module has written for its container.
       visionKeyFile = config.services.bunker-creds.files.litellm-master-key.path;

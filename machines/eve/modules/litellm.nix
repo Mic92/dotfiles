@@ -1,6 +1,6 @@
 # OpenAI-compatible gateway in front of our Qwen deployments. jack
 # (self-hosted vLLM) is the primary backend; p0 is only used when jack
-# fails. Clients see a single model name and one key.
+# fails. Clients see a single model name; hosts in retiolum need no key.
 { config, ... }:
 let
   port = 4000;
@@ -15,7 +15,7 @@ in
 
   services.litellm = {
     enable = true;
-    host = "::";
+    host = "::1";
     inherit port;
     environmentFile = config.services.bunker-creds.files.litellm-env.path;
     settings = {
@@ -52,6 +52,34 @@ in
     };
   };
 
-  # Only reachable from retiolum (and locally, e.g. the hermes container).
+  services.bunker-creds.files.litellm-nginx-auth = {
+    credentials = [ "master-key@litellm" ];
+    content = ''
+      printf 'proxy_set_header Authorization "Bearer %s";\n' "$(cat "$CREDENTIALS_DIRECTORY/master-key@litellm")"
+    '';
+    owner = "nginx";
+    restartUnits = [ "nginx" ];
+  };
+
+  # Hosts in retiolum use the gateway without a key: nginx adds ours, and
+  # only for inference, so the management API stays closed.
+  services.nginx.virtualHosts."litellm.r" = {
+    listen = [
+      {
+        addr = "[42:0:3c46:70c7:8526:2adf:7451:8bbb]";
+        inherit port;
+      }
+    ];
+    locations."~ ^/v1/(chat/completions|completions|models)$" = {
+      proxyPass = "http://[::1]:${toString port}";
+      extraConfig = ''
+        include ${config.services.bunker-creds.files.litellm-nginx-auth.path};
+        proxy_buffering off;
+        proxy_read_timeout 600s;
+        client_max_body_size 100m;
+      '';
+    };
+    locations."/".return = "404";
+  };
   networking.firewall.interfaces."tinc.retiolum".allowedTCPPorts = [ port ];
 }
