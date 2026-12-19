@@ -1,7 +1,7 @@
 {
   "providers": {
     "eve": {
-      "baseUrl": "http://eve.r:4000/v1",
+      "baseUrl": "http://ai.r:4000/v1",
       "api": "openai-completions",
       "apiKey": "none",
       "models": [
