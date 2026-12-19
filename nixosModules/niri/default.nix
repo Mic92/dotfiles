@@ -77,16 +77,16 @@
   # KWallet is unlocked via TPM (see ./kwallet-tpm), not PAM
   services.gnome.gnome-keyring.enable = false;
 
-  # greetd auto-starts niri, noctalia's lock screen handles login
+  # greetd auto-starts niri at boot, noctalia's lock screen handles login.
+  # Logging out drops to the greeter, where other sessions can be picked.
   services.greetd = {
     enable = true;
-    settings = {
-      default_session = {
-        command = "${config.programs.niri.package}/bin/niri-session";
-        user = "joerg";
-      };
+    settings.initial_session = {
+      command = "${config.programs.niri.package}/bin/niri-session";
+      user = "joerg";
     };
   };
+  services.displayManager.noctalia-greeter.enable = true;
 
   # PAM integration: noctalia's lock screen uses the "login" PAM service
   # by default (auto-detected), so no extra PAM config is needed
