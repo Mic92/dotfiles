@@ -17,6 +17,7 @@
 
     ./modules/caddy.nix
     ./modules/disko.nix
+    ./modules/le-audio
     ./modules/networkmanager
     ./modules/nfs.nix
     ./modules/packages.nix
@@ -63,14 +64,6 @@
   # https://community.frame.work/t/guide-linux-battery-life-tuning/6665
   #services.tlp.enable = true;
   #services.tlp.settings."PCIE_ASPM_ON_BAT" = "powersupersave";
-
-  # LE Audio (BAP/LC3) needs the experimental ISO socket support.
-  # ControllerMode stays "dual": Beats Flex is BR/EDR only.
-  # https://gitlab.freedesktop.org/pipewire/pipewire/-/wikis/LE-Audio-+-LC3-support
-  hardware.bluetooth.settings.General = {
-    Experimental = true;
-    KernelExperimental = true;
-  };
 
   #environment.sessionVariables.KWIN_DRM_ALLOW_INTEL_COLORSPACE = "1";
   #services.displayManager.environment.KWIN_DRM_ALLOW_INTEL_COLORSPACE = "1";

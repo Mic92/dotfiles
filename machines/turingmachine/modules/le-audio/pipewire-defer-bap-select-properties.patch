@@ -1,0 +1,160 @@
+From fb59139771a00e7aae6445493b11a51c410dd713 Mon Sep 17 00:00:00 2001
+From: Julian Bouzas <julian.bouzas@collabora.com>
+Date: Thu, 19 Nov 2026 11:48:54 -0500
+Subject: [PATCH] bluez5: defer BAP SelectProperties until the device settings
+ are set
+
+The per-device settings, such as bluez5.bap.force-target-latency, are set on the
+spa_bt_device when the session manager creates its api.bluez5.device SPA device.
+However, this can happen later, after BlueZ calls SelectProperties, so the BAP
+configuration was selected without them on the first connect.
+
+Queue SelectProperties calls until the api.bluez5.device sets the settings, and
+answer them with an error if the device disconnects first.
+---
+ spa/plugins/bluez5/bluez5-dbus.c   | 62 +++++++++++++++++++++++++++++-
+ spa/plugins/bluez5/bluez5-device.c |  4 +-
+ spa/plugins/bluez5/defs.h          |  2 +
+ 3 files changed, 65 insertions(+), 3 deletions(-)
+
+diff --git a/spa/plugins/bluez5/bluez5-dbus.c b/spa/plugins/bluez5/bluez5-dbus.c
+index 72211b91c..379ac4d96 100644
+--- a/spa/plugins/bluez5/bluez5-dbus.c
++++ b/spa/plugins/bluez5/bluez5-dbus.c
+@@ -1250,9 +1250,61 @@ bad_property:
+ 	return -EINVAL;
+ }
+ 
++struct pending_select {
++	struct spa_list link;
++	DBusMessage *m;
++};
++
++static DBusHandlerResult select_properties(struct spa_bt_monitor *monitor,
++		DBusConnection *conn, DBusMessage *m, bool defer);
++
++static void device_process_pending_select(struct spa_bt_device *device, bool cancel)
++{
++	struct spa_bt_monitor *monitor = device->monitor;
++	struct pending_select *p;
++
++	spa_list_consume(p, &device->pending_select_list, link) {
++		spa_list_remove(&p->link);
++		if (cancel)
++			reply_with_error(monitor->conn, p->m, "org.bluez.Error.Failed",
++					"Device disconnected");
++		else
++			select_properties(monitor, monitor->conn, p->m, false);
++		dbus_message_unref(p->m);
++		free(p);
++	}
++}
++
++static int device_defer_select(struct spa_bt_device *device, DBusMessage *m)
++{
++	struct pending_select *p;
++
++	p = calloc(1, sizeof(*p));
++	if (!p)
++		return -errno;
++	p->m = dbus_message_ref(m);
++	spa_list_append(&device->pending_select_list, &p->link);
++
++	spa_log_debug(device->monitor->log, "device %p: deferring SelectProperties "
++			"until device settings are set", device);
++	return 0;
++}
++
++void spa_bt_device_set_settings(struct spa_bt_device *device, const struct spa_dict *settings)
++{
++	device->settings = settings;
++	if (settings)
++		device_process_pending_select(device, false);
++}
++
+ static DBusHandlerResult endpoint_select_properties(DBusConnection *conn, DBusMessage *m, void *userdata)
+ {
+-	struct spa_bt_monitor *monitor = userdata;
++	return select_properties(userdata, conn, m, true);
++}
++
++static DBusHandlerResult select_properties(struct spa_bt_monitor *monitor,
++		DBusConnection *conn, DBusMessage *m, bool defer)
++{
+ 	const char *path;
+ 	DBusMessageIter args, props, iter;
+ 	spa_autoptr(DBusMessage) r = NULL;
+@@ -1314,6 +1366,12 @@ static DBusHandlerResult endpoint_select_properties(DBusConnection *conn, DBusMe
+ 		goto error_invalid;
+ 	}
+ 
++	/* The session manager may create the device, and set its settings, only
++	 * after the device was added, so wait for them before selecting. */
++	if (defer && ep->device->added && !ep->device->settings &&
++			device_defer_select(ep->device, m) == 0)
++		return DBUS_HANDLER_RESULT_HANDLED;
++
+ 	/* Call of SelectProperties means that local device is BAP Client
+ 	 * and therefore remote endpoint is BAP Server / acceptor
+ 	 */
+@@ -1974,6 +2032,7 @@ static struct spa_bt_device *device_create(struct spa_bt_monitor *monitor, const
+ 	spa_list_init(&d->transport_list);
+ 	spa_list_init(&d->codec_switch_list);
+ 	spa_list_init(&d->set_membership_list);
++	spa_list_init(&d->pending_select_list);
+ 
+ 	spa_hook_list_init(&d->listener_list);
+ 
+@@ -1986,6 +2045,7 @@ static struct spa_bt_device *device_create(struct spa_bt_monitor *monitor, const
+ 
+ static void device_clear_sub(struct spa_bt_device *device)
+ {
++	device_process_pending_select(device, true);
+ 	battery_remove(device);
+ 	spa_bt_device_release_transports(device);
+ 	device->preferred_codec = NULL;
+diff --git a/spa/plugins/bluez5/bluez5-device.c b/spa/plugins/bluez5/bluez5-device.c
+index c38ad8350..4e9ccadc9 100644
+--- a/spa/plugins/bluez5/bluez5-device.c
++++ b/spa/plugins/bluez5/bluez5-device.c
+@@ -3485,7 +3485,7 @@ static int impl_clear(struct spa_handle *handle)
+ 
+ 	free(this->supported_codecs);
+ 	if (this->bt_dev) {
+-		this->bt_dev->settings = NULL;
++		spa_bt_device_set_settings(this->bt_dev, NULL);
+ 		spa_hook_remove(&this->bt_dev_listener);
+ 	}
+ 
+@@ -3568,7 +3568,7 @@ impl_init(const struct spa_handle_factory *factory,
+ 
+ 	if (info) {
+ 		int profiles;
+-		this->bt_dev->settings = filter_bluez_device_setting(this, info);
++		spa_bt_device_set_settings(this->bt_dev, filter_bluez_device_setting(this, info));
+ 
+ 		if ((str = spa_dict_lookup(info, "bluez5.auto-connect")) != NULL) {
+ 			if ((profiles = spa_bt_profiles_from_json_array(str)) >= 0)
+diff --git a/spa/plugins/bluez5/defs.h b/spa/plugins/bluez5/defs.h
+index 41f406fb2..9c0133d05 100644
+--- a/spa/plugins/bluez5/defs.h
++++ b/spa/plugins/bluez5/defs.h
+@@ -585,6 +585,7 @@ struct spa_bt_device {
+ 	bool added;
+ 
+ 	const struct spa_dict *settings;
++	struct spa_list pending_select_list;
+ 
+ 	DBusPendingCall *battery_pending_call;
+ 
+@@ -607,6 +608,7 @@ const struct media_codec **spa_bt_device_get_supported_media_codecs(struct spa_b
+ int spa_bt_device_release_transports(struct spa_bt_device *device);
+ int spa_bt_device_report_battery_level(struct spa_bt_device *device, uint8_t percentage);
+ void spa_bt_device_update_last_bluez_action_time(struct spa_bt_device *device);
++void spa_bt_device_set_settings(struct spa_bt_device *device, const struct spa_dict *settings);
+ const struct media_codec * const * spa_bt_get_media_codecs(struct spa_bt_monitor *monitor);
+ const struct media_codec *spa_bt_get_hfp_codec(struct spa_bt_monitor *monitor, unsigned int hfp_codec_id);
+ 
+-- 
+GitLab
+
