@@ -28,6 +28,7 @@
 
     ../../nixosModules/workstation.nix
     ../../nixosModules/niri
+    ../../nixosModules/umbriel.nix
     #../../nixosModules/qtile.nix
     #../../nixosModules/keyd.nix
     ../../nixosModules/ksmbd.nix
