@@ -63,7 +63,7 @@ in
 
   # Hosts in retiolum use the gateway without a key: nginx adds ours, and
   # only for inference, so the management API stays closed.
-  services.nginx.virtualHosts."litellm.r" = {
+  services.nginx.virtualHosts."ai.r" = {
     listen = [
       {
         addr = "[42:0:3c46:70c7:8526:2adf:7451:8bbb]";
