@@ -143,7 +143,7 @@ in
           hermesConfig = pkgs.writers.writeYAML "hermes-config.yaml" {
             # restarts are frequent, the "Gateway restarting/online" pings are noise
             platforms.slack.gateway_restart_notification = false;
-            model.model = "qwen3.8-27b";
+            model.model = "qwen";
             provider_routing = {
               data_collection = "deny";
               only = [ "venice" ];
@@ -176,11 +176,11 @@ in
           HERMES_HOME = "${stateDir}/.hermes";
           XDG_RUNTIME_DIR = "/run/user/2001";
           HERMES_INFERENCE_PROVIDER = "vllm";
-          # LiteLLM on the host (see ../litellm.nix): p0 with jack fallback.
+          # LiteLLM on the host (see ../litellm.nix): jack with p0 fallback.
           CUSTOM_BASE_URL = "http://[::1]:4000/v1";
           # hermes only sends OPENAI_API_KEY to the host named here.
           OPENAI_BASE_URL = "http://[::1]:4000/v1";
-          HERMES_MODEL = "qwen3.8-27b";
+          HERMES_MODEL = "qwen";
           SLACK_ALLOWED_USERS = "U02TAKGUGF4";
           LDAP_PASSWORD_FILE = "%d/ldap-password";
         };

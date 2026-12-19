@@ -6,9 +6,9 @@
       "apiKey": "!ship --flake ~/.homesick/repos/dotfiles secrets get -q --group litellm --name master-key 2>/dev/null",
       "models": [
         {
-          "id": "qwen3.8-27b",
-          "name": "Qwen 3.8 (27B, p0 → jack fallback)",
-          "contextWindow": 262144,
+          "id": "qwen",
+          "name": "Qwen (jack → p0 fallback)",
+          "contextWindow": 524288,
           "reasoning": true,
           "input": ["text", "image"],
           "compat": {
@@ -25,9 +25,9 @@
       "apiKey": "dummy",
       "models": [
         {
-          "id": "qwen3.8-27b",
-          "name": "Qwen 3.8 (27B, jack)",
-          "contextWindow": 262144,
+          "id": "qwen",
+          "name": "Qwen 4 (35B, jack)",
+          "contextWindow": 1048576,
           "input": ["text"],
           "reasoning": true,
           "compat": {
@@ -46,6 +46,7 @@
         {
           "id": "Qwen3.8-27B-FP8",
           "name": "Qwen 3.8 (27B, p0)",
+          "contextWindow": 524288,
           "reasoning": true,
           "input": ["text", "image"],
           "compat": {
