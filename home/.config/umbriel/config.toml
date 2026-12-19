@@ -148,7 +148,7 @@ blur_optimized = false
 "Mod+Shift+D" = "spawn noctalia msg panel-toggle clipboard"
 "Mod+Shift+Period" = "spawn noctalia msg panel-toggle launcher '/emo '"
 "Mod+Shift+P" = "spawn noctalia msg panel-toggle launcher '/rbw '"
-"Mod+P" = { action = "spawn wdisplays", repeat = false }
+"Mod+P" = "spawn noctalia msg panel-toggle mic92/display-config:panel"
 "Mod+Alt+L" = "spawn noctalia msg session lock"
 
 # Audio, media and brightness (via Noctalia OSD)

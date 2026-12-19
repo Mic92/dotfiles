@@ -96,6 +96,7 @@
     libnotify
     kanshi
     wdisplays # drag-and-drop output arrangement for 3+ monitor setups
+    wlr-randr # noctalia display-config plugin
     udiskie # noctalia udiskie plugin
     fzf # noctalia file-search plugin
 
