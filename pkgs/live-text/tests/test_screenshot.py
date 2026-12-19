@@ -23,14 +23,17 @@ def _fake_grim(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[
 
 
 class TestGetFocusedOutput:
-    def test_niri_success(self) -> None:
+    def test_umbriel_success(self) -> None:
         with patch("live_text.screenshot.subprocess.run") as mock_run:
             mock_run.return_value = subprocess.CompletedProcess(
-                [], 0, stdout='{"name": "eDP-1", "make": "BOE"}\n'
+                [],
+                0,
+                stdout='[{"name": "DP-1", "focused": false},'
+                ' {"name": "eDP-1", "focused": true}]\n',
             )
             assert get_focused_output() == "eDP-1"
 
-    def test_niri_not_found_falls_back_to_sway(self) -> None:
+    def test_umbriel_not_found_falls_back_to_sway(self) -> None:
         call_count = 0
 
         def fake_run(
@@ -38,8 +41,8 @@ class TestGetFocusedOutput:
         ) -> subprocess.CompletedProcess[str]:
             nonlocal call_count
             call_count += 1
-            if cmd[0] == "niri":
-                raise FileNotFoundError("niri")
+            if cmd[0] == "umbriel":
+                raise FileNotFoundError("umbriel")
             return subprocess.CompletedProcess(
                 cmd, 0, stdout='[{"name": "HDMI-A-1", "focused": true}]'
             )
@@ -55,31 +58,26 @@ class TestGetFocusedOutput:
         ):
             assert get_focused_output() is None
 
-    def test_niri_empty_name_falls_back(self) -> None:
+    def test_umbriel_empty_name_falls_back(self) -> None:
         """Empty output name should not be passed to grim -o."""
-        call_count = 0
 
         def fake_run(
             cmd: list[str], **kwargs: object
         ) -> subprocess.CompletedProcess[str]:
-            nonlocal call_count
-            call_count += 1
-            if cmd[0] == "niri":
-                return subprocess.CompletedProcess(cmd, 0, stdout='{"name": ""}\n')
+            if cmd[0] == "umbriel":
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout='[{"name": "", "focused": true}]\n'
+                )
             raise FileNotFoundError("swaymsg")
 
         with patch("live_text.screenshot.subprocess.run", side_effect=fake_run):
             assert get_focused_output() is None
 
-    def test_niri_invalid_json_falls_back(self) -> None:
-        call_count = 0
-
+    def test_umbriel_invalid_json_falls_back(self) -> None:
         def fake_run(
             cmd: list[str], **kwargs: object
         ) -> subprocess.CompletedProcess[str]:
-            nonlocal call_count
-            call_count += 1
-            if cmd[0] == "niri":
+            if cmd[0] == "umbriel":
                 return subprocess.CompletedProcess(cmd, 0, stdout="not json")
             raise FileNotFoundError("swaymsg")
 
@@ -88,19 +86,32 @@ class TestGetFocusedOutput:
 
 
 class TestGetWindowGeometries:
-    def test_niri_success(self) -> None:
-        niri_json = (
-            '[{"title":"Firefox","x":0,"y":0,"width":1920,"height":1080},'
-            '{"title":"Terminal","x":100,"y":100,"width":800,"height":600}]'
+    def test_umbriel_success(self) -> None:
+        umbriel_json = (
+            '[{"title":"Firefox","x":0,"y":0,"w":1920,"h":1080,"visible":true},'
+            '{"title":"Terminal","x":100,"y":100,"w":800,"h":600,"visible":true}]'
         )
         with patch("live_text.screenshot.subprocess.run") as mock_run:
-            mock_run.return_value = subprocess.CompletedProcess([], 0, stdout=niri_json)
+            mock_run.return_value = subprocess.CompletedProcess(
+                [], 0, stdout=umbriel_json
+            )
             result = get_window_geometries()
-        assert len(result) == 2
-        assert result[0] == "0,0 1920x1080 Firefox"
-        assert result[1] == "100,100 800x600 Terminal"
+        assert result == ["0,0 1920x1080 Firefox", "100,100 800x600 Terminal"]
 
-    def test_niri_not_found_falls_back_to_sway(self) -> None:
+    def test_umbriel_skips_windows_on_other_workspaces(self) -> None:
+        """Hidden windows report a geometry too, but there is nothing to grab."""
+        umbriel_json = (
+            '[{"title":"Shown","x":11,"y":49,"w":1418,"h":900,"visible":true},'
+            '{"title":"Hidden","x":11,"y":49,"w":1418,"h":900,"visible":false}]'
+        )
+        with patch("live_text.screenshot.subprocess.run") as mock_run:
+            mock_run.return_value = subprocess.CompletedProcess(
+                [], 0, stdout=umbriel_json
+            )
+            result = get_window_geometries()
+        assert result == ["11,49 1418x900 Shown"]
+
+    def test_umbriel_not_found_falls_back_to_sway(self) -> None:
         sway_tree = {
             "type": "root",
             "nodes": [
@@ -124,8 +135,8 @@ class TestGetWindowGeometries:
         def fake_run(
             cmd: list[str], **kwargs: object
         ) -> subprocess.CompletedProcess[str]:
-            if cmd[0] == "niri":
-                raise FileNotFoundError("niri")
+            if cmd[0] == "umbriel":
+                raise FileNotFoundError("umbriel")
             import json
 
             return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(sway_tree))
@@ -141,11 +152,14 @@ class TestGetWindowGeometries:
         ):
             assert get_window_geometries() == []
 
-    def test_niri_skips_windows_without_geometry(self) -> None:
-        """Windows missing x/y/width/height should be skipped."""
-        niri_json = '[{"title":"Broken","x":null,"y":0,"width":100,"height":50}]'
+    def test_umbriel_skips_windows_without_geometry(self) -> None:
+        umbriel_json = (
+            '[{"title":"Broken","x":null,"y":0,"w":100,"h":50,"visible":true}]'
+        )
         with patch("live_text.screenshot.subprocess.run") as mock_run:
-            mock_run.return_value = subprocess.CompletedProcess([], 0, stdout=niri_json)
+            mock_run.return_value = subprocess.CompletedProcess(
+                [], 0, stdout=umbriel_json
+            )
             result = get_window_geometries()
         assert result == []
 

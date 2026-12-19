@@ -11,39 +11,23 @@ from pathlib import Path
 def get_focused_output() -> str | None:
     """Detect the focused Wayland output name.
 
-    Tries niri first, then falls back to swaymsg for sway compatibility.
+    Tries umbriel first, then falls back to swaymsg for sway compatibility.
     Returns None if detection fails (grim will then capture all outputs).
     """
-    # Try niri
-    try:
-        result = subprocess.run(
-            ["niri", "msg", "--json", "focused-output"],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        data = json.loads(result.stdout)
-        name = data.get("name")
-        if isinstance(name, str) and name:
-            return name
-    except (subprocess.CalledProcessError, FileNotFoundError, json.JSONDecodeError):
-        pass
-
-    # Try sway / sway-compatible compositors
-    try:
-        result = subprocess.run(
-            ["swaymsg", "-t", "get_outputs"],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        for output in json.loads(result.stdout):
-            if output.get("focused"):
-                name = output.get("name")
-                if isinstance(name, str) and name:
-                    return name
-    except (subprocess.CalledProcessError, FileNotFoundError, json.JSONDecodeError):
-        pass
+    for cmd in (["umbriel", "outputs", "--json"], ["swaymsg", "-t", "get_outputs"]):
+        try:
+            result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            for output in json.loads(result.stdout):
+                if output.get("focused"):
+                    name = output.get("name")
+                    if isinstance(name, str) and name:
+                        return name
+        except (
+            subprocess.CalledProcessError,
+            FileNotFoundError,
+            json.JSONDecodeError,
+        ):
+            pass
 
     return None
 
@@ -52,25 +36,27 @@ def get_window_geometries() -> list[str]:
     """Get window rectangles in slurp-compatible format.
 
     Returns a list of strings like "x,y widthxheight title".
-    Tries niri first, then swaymsg.  Returns an empty list if
+    Tries umbriel first, then swaymsg.  Returns an empty list if
     no compositor is detected.
     """
-    # Try niri — if the command succeeds, niri is the compositor, so don't
-    # fall through to sway even when no windows are open.
+    # If the command succeeds, umbriel is the compositor, so don't fall
+    # through to sway even when no windows are open.
     try:
         result = subprocess.run(
-            ["niri", "msg", "--json", "windows"],
+            ["umbriel", "windows", "--json"],
             capture_output=True,
             text=True,
             check=True,
         )
-        windows = json.loads(result.stdout)
         rects: list[str] = []
-        for win in windows:
+        for win in json.loads(result.stdout):
+            # Windows on other workspaces keep reporting their geometry.
+            if not win.get("visible"):
+                continue
             x = win.get("x")
             y = win.get("y")
-            w = win.get("width")
-            h = win.get("height")
+            w = win.get("w")
+            h = win.get("h")
             title = win.get("title", "")
             if x is not None and y is not None and w is not None and h is not None:
                 rects.append(f"{x},{y} {w}x{h} {title}")

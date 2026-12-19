@@ -1,7 +1,7 @@
 # live-text
 
-OCR overlay for Wayland compositors such as niri and sway, similar to Live Text
-on macOS.
+OCR overlay for Wayland compositors such as umbriel and sway, similar to Live
+Text on macOS.
 
 live-text takes a screenshot or reads an image and finds the text, QR codes and
 barcodes in it. You can then select and copy them in an overlay. You can also
