@@ -49,7 +49,7 @@ exclude = ["zsh/*", "gdb/*", "home/.gdbinit-gef.py"]
 # Django app: model imports must be deferred until the app registry is ready
 "machines/eve/modules/paperless-perms/paperless_perms/apps.py" = ["PLC0415"]
 # Standalone script, not a package
-"nixosModules/niri/kwallet-tpm/kwallet-tpm-unlock.py" = ["INP001"]
+"nixosModules/umbriel/kwallet-tpm/kwallet-tpm-unlock.py" = ["INP001"]
 # Standalone script that indexes the knot for its homepage
 "machines/eve/modules/tangled/index.py" = ["INP001", "T201"]
 # Standalone script run by the bunker generator of the iroh-ssh key

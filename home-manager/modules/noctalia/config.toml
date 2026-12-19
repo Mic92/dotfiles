@@ -22,7 +22,7 @@ source = "builtin"
 builtin = "Tokyo-Night"
 
 [theme.templates]
-builtin_ids = ["gtk3", "gtk4", "qt", "niri", "umbriel", "luciole"]
+builtin_ids = ["gtk3", "gtk4", "qt", "umbriel", "luciole"]
 community_ids = ["pywalfox", "yazi"]
 
 [wallpaper]

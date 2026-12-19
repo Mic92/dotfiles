@@ -11,7 +11,7 @@
   ];
 
   # programs.ssh.enableAskPassword defaults to services.xserver.enable, which
-  # is false under niri → NixOS exports SSH_ASKPASS="" instead of leaving it
+  # is false under umbriel → NixOS exports SSH_ASKPASS="" instead of leaving it
   # unset. Force-enable and point at the noctalia-aware wrapper so ssh-add
   # invoked from a shell uses the same dialog as agent-side confirmations.
   # KDE machines keep ksshaskpass (set by the plasma6 nixos module).
@@ -71,18 +71,14 @@
     };
   };
 
-  programs.niri.enable = true;
+  programs.umbriel.enable = true;
 
-  # Use KDE Wallet instead of gnome-keyring for secret storage
-  # KWallet is unlocked via TPM (see ./kwallet-tpm), not PAM
-  services.gnome.gnome-keyring.enable = false;
-
-  # greetd auto-starts niri at boot, noctalia's lock screen handles login.
-  # Logging out drops to the greeter, where other sessions can be picked.
+  # greetd auto-starts umbriel at boot, noctalia's lock screen handles login.
+  # Logging out drops to the greeter instead of restarting the session.
   services.greetd = {
     enable = true;
     settings.initial_session = {
-      command = "${config.programs.niri.package}/bin/niri-session";
+      command = "${config.programs.umbriel.package}/bin/start-umbriel";
       user = "joerg";
     };
   };
@@ -96,9 +92,6 @@
     wl-clipboard
     cliphist
     wtype
-
-    # x11 support for niri has no built-in Xwayland
-    xwayland-satellite
 
     libnotify
     kanshi
@@ -126,9 +119,9 @@
     chromium
     ferdium
 
-    # File manager — terminal-based, themed via noctalia's yazi template. GUI file manager dropped; xdg-open on
-    # directories falls back to yazi via its .desktop file.
+    # File managers, both themed via noctalia templates.
     yazi
+    luciole
 
     # Document viewer
     evince
@@ -150,6 +143,9 @@
     # live-text: OCR overlay, screenshot annotation, region capture
     self.packages.${pkgs.stdenv.hostPlatform.system}.live-text
   ];
+
+  # umbriel-portals.conf prefers luciole's file chooser when it is registered.
+  xdg.portal.extraPortals = [ pkgs.luciole ];
 
   programs.kdeconnect.enable = true;
 

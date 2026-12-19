@@ -22,7 +22,7 @@
   }
   // lib.optionalAttrs (!stdenv.hostPlatform.isDarwin) {
     # Live-themes the browser chrome from noctalia's generated palette so
-    # LibreWolf matches the niri/bar colours. The noctalia/pywal pipeline only
+    # LibreWolf matches the bar colours. The noctalia/pywal pipeline only
     # exists on Linux, so on macOS the addon would just complain about a
     # missing native messaging host.
     "pywalfox@frewacom.org" = {

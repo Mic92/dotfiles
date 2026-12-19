@@ -18,7 +18,7 @@ let
     export DISPLAY="$(systemctl --user show-environment | sed 's/^DISPLAY=\(.*\)/\1/; t; d')"
     export XAUTHORITY="$(systemctl --user show-environment | sed 's/^XAUTHORITY=\(.*\)/\1/; t; d')"
     export WAYLAND_DISPLAY="$(systemctl --user show-environment | sed 's/^WAYLAND_DISPLAY=\(.*\)/\1/; t; d')"
-    # Only niri machines install noctalia; the stub needs it on PATH.
+    # Only umbriel machines install noctalia; the stub needs it on PATH.
     export PATH=/run/current-system/sw/bin:$PATH
     if command -v noctalia >/dev/null && noctalia msg status >/dev/null 2>&1; then
       exec ${noctaliaAskpass} "$@"
@@ -44,7 +44,7 @@ in
     pkgs.keyutils
   ];
 
-  # Expose the wrapper so the niri module can point programs.ssh.askPassword
+  # Expose the wrapper so the umbriel module can point programs.ssh.askPassword
   # at it. KDE machines keep ksshaskpass (set by the plasma6 module).
   _module.args.sshAskPasswordWrapper = askPasswordWrapper;
 

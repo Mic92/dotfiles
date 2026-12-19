@@ -34,7 +34,7 @@ in
 
   # noctalia is its own pywalfox host but only registers it under
   # ~/.mozilla. Resolve it via the system profile so desktops without
-  # niri/noctalia don't pull it in; the addon just fails to connect there.
+  # noctalia don't pull it in; the addon just fails to connect there.
   home.file.".librewolf/native-messaging-hosts/pywalfox.json" =
     lib.mkIf pkgs.stdenv.hostPlatform.isLinux
       {

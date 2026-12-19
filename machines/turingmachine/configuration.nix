@@ -27,8 +27,7 @@
     ./modules/toggle-keyboard
 
     ../../nixosModules/workstation.nix
-    ../../nixosModules/niri
-    ../../nixosModules/umbriel.nix
+    ../../nixosModules/umbriel
     #../../nixosModules/qtile.nix
     #../../nixosModules/keyd.nix
     ../../nixosModules/ksmbd.nix

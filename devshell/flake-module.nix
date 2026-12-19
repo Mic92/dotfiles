@@ -68,7 +68,7 @@ let
             "pkgs/merge-when-green/*.py"
             "pkgs/systemctl/*.py"
             "pkgs/rbw_pinentry/*.py"
-            "nixosModules/niri/kwallet-tpm/*.py"
+            "nixosModules/umbriel/kwallet-tpm/*.py"
             "machines/turingmachine/modules/networkmanager/*.py"
           ];
         };
