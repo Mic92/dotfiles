@@ -15,37 +15,11 @@ in
 {
   services.matrix-synapse = {
     enable = true;
-    plugins = [ config.services.matrix-synapse.package.plugins.matrix-synapse-ldap3 ];
     settings = {
       server_name = "thalheim.io";
       public_baseurl = "https://${nginx-vhost}";
       enable_registration = false;
-      # Passwords are those of lldap: gomuks cannot log in with the SSO of
-      # synapse, only with a password or through MAS.
-      password_config = {
-        enabled = true;
-        localdb_enabled = false;
-      };
-      modules = [
-        {
-          module = "ldap_auth_provider.LdapAuthProviderModule";
-          config = {
-            enabled = true;
-            mode = "search";
-            uri = "ldap://127.0.0.1:3890";
-            base = "ou=people,dc=eve";
-            attributes = {
-              uid = "uid";
-              mail = "mail";
-              name = "cn";
-            };
-            bind_dn = "uid=matrix-synapse,ou=people,dc=eve";
-            bind_password_file = "/run/credentials/matrix-synapse.service/ldap-bind-password";
-            # Otherwise every service account of lldap would get a Matrix account.
-            filter = "(memberOf=cn=matrix,ou=groups,dc=eve)";
-          };
-        }
-      ];
+      password_config.enabled = false;
       dynamic_thumbnails = true;
       user_directory.search_all_users = true;
       # MatrixRTC / Element Call
@@ -135,12 +109,6 @@ in
   };
   # required since lk-jwt-service 0.9; restricts room creation to our users
   systemd.services.lk-jwt-service.environment.LIVEKIT_FULL_ACCESS_HOMESERVERS = server_name;
-
-  services.lldap.ensureGroups = [ "matrix" ];
-  services.lldap.ensureUsers.matrix-synapse = {
-    passwordFile = "/run/credentials/lldap-ensure.service/ldap-bind-password@matrix-synapse";
-    groups = [ "lldap_strict_readonly" ];
-  };
 
   systemd.services.matrix-synapse.after = [ "postgresql.service" ];
   services.postgresql.ensureUsers = [ { name = "matrix-synapse"; } ];
