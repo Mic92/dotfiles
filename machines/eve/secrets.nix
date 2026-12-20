@@ -198,7 +198,9 @@ in
       # Accounts in lldap. gitea also sends mail with its password.
       gitea.mail-password = ldapPassword;
       nextcloud-ldap-config.ldap-password = ldapPassword;
+      matrix-synapse.ldap-bind-password = ldapPassword;
       lldap-ensure = {
+        "ldap-bind-password@matrix-synapse" = eve.matrix-synapse.ldap-bind-password;
         "mail-password@gitea" = eve.gitea.mail-password;
         "ldap-password@nextcloud-ldap-config" = eve.nextcloud-ldap-config.ldap-password;
       };
