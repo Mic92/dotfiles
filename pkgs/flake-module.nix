@@ -22,6 +22,7 @@ in
     };
 
     inherit (pkgs) rbw;
+    authelia = pkgs.callPackage ./authelia { };
     email-sync = pkgs.callPackage ./email-sync { inherit (self'.packages) rbw; };
     msmtp-with-sent = pkgs.callPackage ./msmtp-with-sent { };
     crabfit-cli = pkgs.python3.pkgs.callPackage ./crabfit-cli { };
