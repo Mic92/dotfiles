@@ -222,17 +222,6 @@ in
         github-oauth-secret = kinds.external { };
       };
     }
-    {
-      gomuks.password-hash = mkKind {
-        scope = "host";
-        inputs.password = groups.gomuks-password.secrets.value;
-        runtimeInputs = [ pkgs.mkpasswd ];
-        # Go's x/crypto/bcrypt takes the $2b$ prefix; the cost of gomuks' own prompt.
-        script = ''
-          mkpasswd -m bcrypt -R 12 -s < "$in/password" | tr -d '\n' > "$out/value"
-        '';
-      };
-    }
     (file "knot" "keys")
     (file "acme" "rfc2136-env")
     (file "nginx" "secure-link")
@@ -361,9 +350,6 @@ in
       { tail -c 32 key.der; cat pub; } | base64 -w0 > "$out/value"
     '';
   };
-
-  # The web password of gomuks. eve only gets its hash.
-  groups.gomuks-password.secrets.value = kinds.passphrase { words = 6; };
 
   groups.bulwark.secrets.session-secret = kinds.random { format = "base64"; };
 

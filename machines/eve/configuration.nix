@@ -48,7 +48,6 @@
     ./modules/gitea-mq.nix
     ./modules/radicle-mirror.nix
     ./modules/goatcounter.nix
-    ./modules/gomuks
     ./modules/punchcard.nix
     ./modules/grafana.nix
     ./modules/harmonia.nix
