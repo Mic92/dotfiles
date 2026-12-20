@@ -1,0 +1,94 @@
+From fae887af57003d38fe7bfc6105551c2f6f01eb0e Mon Sep 17 00:00:00 2001
+From: slopulus <slop@lassul.us>
+Date: Wed, 2 Dec 2026 10:48:33 +0100
+Subject: [PATCH] hicli/pushrules: don't count joined service members in member
+ count
+
+Bridges list their bot in io.element.functional_members and keep it
+joined in every portal, which makes bridged DMs have 3 members and
+prevents the one-to-one push rules (room_member_count == 2) from
+matching. Subtract the joined service members from the member count
+used by the push rule evaluator.
+---
+ pkg/hicli/pushrules.go | 48 ++++++++++++++++++++++++++++++++++++------
+ 1 file changed, 41 insertions(+), 7 deletions(-)
+
+diff --git a/pkg/hicli/pushrules.go b/pkg/hicli/pushrules.go
+index fb4bdcdd..9fbbbb5f 100644
+--- a/pkg/hicli/pushrules.go
++++ b/pkg/hicli/pushrules.go
+@@ -21,11 +21,12 @@ import (
+ )
+ 
+ type pushRoom struct {
+-	ctx    context.Context
+-	roomID id.RoomID
+-	h      *HiClient
+-	ll     *mautrix.LazyLoadSummary
+-	pl     *event.PowerLevelsEventContent
++	ctx         context.Context
++	roomID      id.RoomID
++	h           *HiClient
++	ll          *mautrix.LazyLoadSummary
++	pl          *event.PowerLevelsEventContent
++	memberCount *int
+ }
+ 
+ func (p *pushRoom) GetOwnDisplayname() string {
+@@ -34,6 +35,9 @@ func (p *pushRoom) GetOwnDisplayname() string {
+ }
+ 
+ func (p *pushRoom) GetMemberCount() int {
++	if p.memberCount != nil {
++		return *p.memberCount
++	}
+ 	if p.ll == nil {
+ 		room, err := p.h.DB.Room.Get(p.ctx, p.roomID)
+ 		if err != nil {
+@@ -44,11 +48,41 @@ func (p *pushRoom) GetMemberCount() int {
+ 			p.ll = room.LazyLoadSummary
+ 		}
+ 	}
++	var count int
+ 	if p.ll != nil && p.ll.JoinedMemberCount != nil {
+-		return *p.ll.JoinedMemberCount
++		count = max(*p.ll.JoinedMemberCount-p.countJoinedServiceMembers(), 0)
+ 	}
+ 	// TODO query db?
+-	return 0
++	p.memberCount = &count
++	return count
++}
++
++// countJoinedServiceMembers returns the number of joined users listed in the room's
++// io.element.functional_members event (e.g. bridge bots), so that they don't count
++// towards the member count (e.g. for one-to-one rules in bridged DMs).
++func (p *pushRoom) countJoinedServiceMembers() int {
++	evt, err := p.h.DB.CurrentState.Get(p.ctx, p.roomID, event.StateElementFunctionalMembers, "")
++	if err != nil {
++		zerolog.Ctx(p.ctx).Err(err).
++			Stringer("room_id", p.roomID).
++			Msg("Failed to get functional members in push rule evaluator")
++		return 0
++	} else if evt == nil {
++		return 0
++	}
++	mautrixEvt := evt.AsRawMautrix()
++	_ = mautrixEvt.Content.ParseRaw(mautrixEvt.Type)
++	content, ok := mautrixEvt.Content.Parsed.(*event.ElementFunctionalMembersContent)
++	if !ok {
++		return 0
++	}
++	var count int
++	for _, userID := range content.ServiceMembers {
++		if p.h.ClientStore.IsInRoom(p.ctx, p.roomID, userID) {
++			count++
++		}
++	}
++	return count
+ }
+ 
+ func (p *pushRoom) GetEvent(id id.EventID) *event.Event {
+-- 
+2.56.1
+

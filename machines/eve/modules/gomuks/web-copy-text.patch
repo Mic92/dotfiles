@@ -1,0 +1,59 @@
+From 38c34aed892337a7926856235eaae449d7a85cc0 Mon Sep 17 00:00:00 2001
+From: Hermes <hermes@lassul.us>
+Date: Sun, 6 Dec 2026 14:51:34 +0100
+Subject: [PATCH] web/menu: add Copy text to the message menu
+
+Copies the message body (the latest edit, without the legacy reply
+fallback) to the clipboard. Share only copies a link to the event.
+---
+ web/src/ui/menu/useSecondaryItems.tsx | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/web/src/ui/menu/useSecondaryItems.tsx b/web/src/ui/menu/useSecondaryItems.tsx
+index 219b8dc..7b45ca9 100644
+--- a/web/src/ui/menu/useSecondaryItems.tsx
++++ b/web/src/ui/menu/useSecondaryItems.tsx
+@@ -26,6 +26,7 @@ import { RoomContext, RoomContextData } from "../roomview/roomcontext.ts"
+ import JSONView from "../util/JSONView.tsx"
+ import { getPending, getPowerLevels } from "./util.ts"
+ import ViewSourceIcon from "@/icons/code.svg?react"
++import CopyIcon from "@/icons/copy.svg?react"
+ import DeleteIcon from "@/icons/delete.svg?react"
+ import EmojiIcon from "@/icons/emoji-categories/smileys-emotion.svg?react"
+ import PinIcon from "@/icons/pin.svg?react"
+@@ -94,6 +95,23 @@ export const useSecondaryItems = (
+ 			</div>,
+ 		})
+ 	}
++	const onClickCopyText = () => {
++		let body = ensureString(evt.content.body)
++		// Drop the legacy reply fallback ("> <@user> quoted" lines plus an empty line)
++		if (evt.content["m.relates_to"]?.["m.in_reply_to"] && body.startsWith("> ")) {
++			const lines = body.split("\n")
++			let i = 0
++			while (i < lines.length && lines[i].startsWith(">")) {
++				i++
++			}
++			if (lines[i] === "") {
++				i++
++			}
++			body = lines.slice(i).join("\n")
++		}
++		navigator.clipboard.writeText(body)
++		closeModal()
++	}
+ 	const onClickViewReactions = () => {
+ 		openModal(modals.eventReactions(roomCtx, evt))
+ 	}
+@@ -191,6 +209,8 @@ export const useSecondaryItems = (
+ 			</button>}
+ 		{evt.decryption_error && evt.content.session_id &&
+ 			<button onClick={onClickRerequestSession}><RefreshIcon/>{names && "Request key"}</button>}
++		{typeof evt.content.body === "string" && !evt.redacted_by &&
++			<button onClick={onClickCopyText}><CopyIcon/>{names && "Copy text"}</button>}
+ 		{!isFake && <button onClick={onClickShareEvent}><ShareIcon/>{names && "Share"}</button>}
+ 		{canPin && (pins.includes(evt.event_id)
+ 			? <button onClick={onClickPin(false)}>
+-- 
+2.56.1
+

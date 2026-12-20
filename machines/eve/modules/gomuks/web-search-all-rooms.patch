@@ -1,0 +1,31 @@
+From 39ad1125f58a266e09426b92cb7ef5f91981b2bc Mon Sep 17 00:00:00 2001
+From: Hermes <hermes@lassul.us>
+Date: Fri, 11 Dec 2026 22:08:57 +0100
+Subject: [PATCH] web/roomlist: search all rooms, not only the selected space
+
+The room search (Ctrl+K) combined the query with the selected space, so
+rooms in other spaces could not be found without switching to Home first.
+While a query is typed, the space filter is skipped.
+---
+ web/src/api/statestore/main.ts | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/web/src/api/statestore/main.ts b/web/src/api/statestore/main.ts
+index 47f24bb..6ca45f9 100644
+--- a/web/src/api/statestore/main.ts
++++ b/web/src/api/statestore/main.ts
+@@ -180,9 +180,10 @@ export class StateStore {
+ 	}
+ 
+ 	#roomListFilterFunc = (entry: RoomListEntry) => {
++		// a search covers all rooms, not only the selected space
+ 		if (this.currentRoomListQuery && !entry.search_name.includes(this.currentRoomListQuery)) {
+ 			return false
+-		} else if (this.currentRoomListFilter && !this.currentRoomListFilter.include(entry)) {
++		} else if (!this.currentRoomListQuery && this.currentRoomListFilter && !this.currentRoomListFilter.include(entry)) {
+ 			return false
+ 		}
+ 		return true
+-- 
+2.56.1
+

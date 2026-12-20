@@ -1,0 +1,100 @@
+From 0310ebc3f93b7be11dee084c91d43dd224dc0b25 Mon Sep 17 00:00:00 2001
+From: Hermes <hermes@lassul.us>
+Date: Thu, 10 Dec 2026 10:51:37 +0100
+Subject: [PATCH] web/timeline: show who reacted when hovering a reaction
+
+Hovering the reactions under a message loads the reaction events
+(the same call the Reactions dialog makes) and puts the reactors'
+display names into each reaction's tooltip.
+---
+ web/src/ui/timeline/EventReactions.tsx | 34 +++++++++++++++++++++++---
+ 1 file changed, 30 insertions(+), 4 deletions(-)
+
+diff --git a/web/src/ui/timeline/EventReactions.tsx b/web/src/ui/timeline/EventReactions.tsx
+index 5c838347..f6930a93 100644
+--- a/web/src/ui/timeline/EventReactions.tsx
++++ b/web/src/ui/timeline/EventReactions.tsx
+@@ -17,8 +17,9 @@ import React, { use, useEffect, useState } from "react"
+ import Client from "@/api/client.ts"
+ import { getMediaURL } from "@/api/media.ts"
+ import { RoomStateStore } from "@/api/statestore"
+-import { EventID } from "@/api/types"
++import { EventID, UserID } from "@/api/types"
+ import { getEventLevel } from "@/util/powerlevel.ts"
++import { ensureString, getDisplayname } from "@/util/validation.ts"
+ import ClientContext from "../ClientContext.ts"
+ import { getPowerLevels } from "../menu/util.ts"
+ 
+@@ -38,10 +39,11 @@ interface EventReactionProps {
+ 	canReact: boolean
+ 	canUnreact: boolean
+ 	client: Client
++	senders?: UserID[]
+ }
+ 
+ const EventReaction = ({
+-	room, eventID, reaction, count, ownEventIDs, canReact, canUnreact, client,
++	room, eventID, reaction, count, ownEventIDs, canReact, canUnreact, client, senders,
+ }: EventReactionProps) => {
+ 	const [isLoading, setIsLoading] = useState(false)
+ 	const [locallySent, setLocallySent] = useState<EventID>()
+@@ -110,7 +112,8 @@ const EventReaction = ({
+ 	return <div
+ 		key={reaction}
+ 		className={classNames.join(" ")}
+-		title={reaction}
++		title={senders ? `${reaction} ${senders.map(userID =>
++			getDisplayname(userID, room.getStateEvent("m.room.member", userID)?.content)).join(", ")}` : reaction}
+ 		onClick={onClick}
+ 	>
+ 		{reaction.startsWith("mxc://")
+@@ -120,7 +123,25 @@ const EventReaction = ({
+ 	</div>
+ }
+ 
++// who reacted with which key, for the hover titles
++const loadSenders = async (client: Client, room: RoomStateStore, eventID: EventID) => {
++	const senders = new Map<string, UserID[]>()
++	for (const evt of await client.getRelatedEvents(room, eventID, "m.annotation")) {
++		const key = ensureString(evt.content["m.relates_to"]?.key)
++		if (evt.redacted_by || !evt.event_id.startsWith("$") || !key) {
++			continue
++		}
++		const users = senders.get(key) ?? []
++		if (!users.includes(evt.sender)) {
++			users.push(evt.sender)
++		}
++		senders.set(key, users)
++	}
++	return senders
++}
++
+ const EventReactions = ({ room, eventID, reactions, ownReactions }: EventReactionsProps) => {
++	const [senders, setSenders] = useState<Map<string, UserID[]>>()
+ 	const reactionEntries = Object.entries(reactions)
+ 		.filter(([, count]) => count > 0)
+ 		.sort((a, b) => b[1] - a[1])
+@@ -131,7 +152,11 @@ const EventReactions = ({ room, eventID, reactions, ownReactions }: EventReactio
+ 	const [pls, ownPL] = getPowerLevels(room, client)
+ 	const canReact = ownPL >= getEventLevel(pls, "m.reaction")
+ 	const canUnreact = ownPL >= getEventLevel(pls, "m.room.redaction")
+-	return <div className="event-reactions">
++	// reloaded on every hover, so the names follow new and removed reactions
++	const onMouseEnter = () => {
++		loadSenders(client, room, eventID).then(setSenders, err => console.error("Failed to get reactions", err))
++	}
++	return <div className="event-reactions" onMouseEnter={onMouseEnter}>
+ 		{reactionEntries.map(([reaction, count]) => <EventReaction
+ 			key={reaction}
+ 			room={room}
+@@ -142,6 +167,7 @@ const EventReactions = ({ room, eventID, reactions, ownReactions }: EventReactio
+ 			canReact={canReact}
+ 			canUnreact={canUnreact}
+ 			client={client}
++			senders={senders?.get(reaction)}
+ 		/>)}
+ 	</div>
+ }
+-- 
+2.56.1
+
