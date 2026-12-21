@@ -785,11 +785,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796909820,
-        "narHash": "sha256-Ea2mteqOicpqkpbAJ4wezFfnpqYl76tBmXJ2hOdnpSk=",
+        "lastModified": 1797260097,
+        "narHash": "sha256-LPVcL44nxSJdn5pCTGUHEnGnTTzwCJacpPQeOs5TWFQ=",
         "owner": "Mic92",
         "repo": "nix-tree-rs",
-        "rev": "911d5f9801800d54c06eca6cd1a4537126482b35",
+        "rev": "b6a1c04e99093b271f465c00d8e4a447111d6e3f",
         "type": "github"
       },
       "original": {
