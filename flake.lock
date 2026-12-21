@@ -305,11 +305,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796903820,
-        "narHash": "sha256-lpgmIuOtXfK+Zb+TphI9ZuYMmIzPajMnXj+dxRcl9sg=",
+        "lastModified": 1797508593,
+        "narHash": "sha256-WfWLHlZADLQq51LC99OtzdbeZmB/fWfW9aXSjBBbIEc=",
         "owner": "Mic92",
         "repo": "flakelet-relay",
-        "rev": "4fc383d59bd06695522e37c0135e302dbb8eacd5",
+        "rev": "8de08f24c38f6d078148c3cf0a72eda9b1cdce96",
         "type": "github"
       },
       "original": {
