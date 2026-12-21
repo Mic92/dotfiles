@@ -22,7 +22,6 @@ in
     };
 
     inherit (pkgs) rbw;
-    authelia = pkgs.callPackage ./authelia { };
     email-sync = pkgs.callPackage ./email-sync { inherit (self'.packages) rbw; };
     msmtp-with-sent = pkgs.callPackage ./msmtp-with-sent { };
     crabfit-cli = pkgs.python3.pkgs.callPackage ./crabfit-cli { };
@@ -77,6 +76,7 @@ in
     radicle-desktop = pkgs.callPackage ./radicle-desktop { };
   }
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+    authelia = pkgs.callPackage ./authelia { };
     live-text = pkgs.python3.pkgs.callPackage ./live-text { };
     phantun = pkgs.callPackage ./phantun { };
     goatcounter = pkgs.callPackage ./goatcounter { };

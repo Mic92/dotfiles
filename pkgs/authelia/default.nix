@@ -35,7 +35,9 @@ let
     }
   );
 in
-(authelia.override { authelia-web = web; }).overrideAttrs {
+(authelia.override { authelia-web = web; }).overrideAttrs (old: {
   inherit src version;
   vendorHash = "sha256-npYOjc6PpQg2q3fca/dQWvPZkAw4Un41kZtcH8WVbJ8=";
-}
+  # The NixOS test of nixpkgs would become a check of this flake.
+  passthru = removeAttrs old.passthru [ "tests" ];
+})
