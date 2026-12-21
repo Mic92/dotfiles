@@ -17,6 +17,7 @@ let
     "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBCsjXKHCkpQT4LhWIdT0vDM/E/3tw/4KHTQcdJhyqPSH0FnwC8mfP2N9oHYFa2isw538kArd5ZMo5DD1ujL5dLk= ssh@secretive.Joerg's-Laptop.local"
     "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBPDiK5ntLNvFZoGnLuiDVo9xlPU5NKTupBAjV7SEd2cyc50QUzomD+XV2ozh6lzzEPRWvPUbZ2CZuk/SZ4MTEvc= anthropic-laptop"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPnNUluJD/GRKwZ0P+Bs41k1p36+ZvUIqwH6dOGMLG1g herdr-mobile"
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKMqi3gRHd7ROVYtwRVgLbRstpsZF4ukiEVIJBjpr3ZR herdr-mobile"
   ];
 
   shannan = [
