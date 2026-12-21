@@ -128,11 +128,11 @@
         "rust-analyzer-src": []
       },
       "locked": {
-        "lastModified": 1796940847,
-        "narHash": "sha256-UX9yRMoKPvlbrUMaBx/QOCGiUvKzfy0JgxowDLZWY3A=",
+        "lastModified": 1797596330,
+        "narHash": "sha256-wYh0vBk4g5e6iG9pxKXJgtXcmB87QUrVZAO9ellU5+s=",
         "owner": "nix-community",
         "repo": "fenix",
-        "rev": "b04a181d94ed7167ae57a4b2eca5b6b0ca6aa091",
+        "rev": "dfd232979f42d2b054aeab947059499fc166eabb",
         "type": "github"
       },
       "original": {
