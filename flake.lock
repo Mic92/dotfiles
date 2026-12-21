@@ -442,11 +442,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796438943,
-        "narHash": "sha256-6UvzNt7Iu+OahNwR5riDVTm84FEl65DzknkMPlTXOIo=",
+        "lastModified": 1797043604,
+        "narHash": "sha256-ARNTY3VbbgMGJgo4LNIQW+t78Q+BGGuY/dV967M7lhA=",
         "owner": "Mic92",
         "repo": "herdr-eternal",
-        "rev": "37a3a93aa2001ef7ce9bd9d00ad33dd03abd4eee",
+        "rev": "67449d72aa00dedba1ee60d85b69a5071c437b7f",
         "type": "github"
       },
       "original": {
