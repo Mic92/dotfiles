@@ -517,11 +517,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797666494,
-        "narHash": "sha256-1zJoH63gme6uz1RVKzWzHF7Jni1uGf+lm26TG68uhY8=",
+        "lastModified": 1797830599,
+        "narHash": "sha256-iJiPP+qL3IvVfJrOzTOAicCyvJUooud1bwcp3Wdiyac=",
         "owner": "krebs",
         "repo": "kartei",
-        "rev": "3f544a0e764784860c13a12dc161b4f98183de97",
+        "rev": "786eb2334aeb2af2c1e0ed0757bd8a88dad7d5ef",
         "type": "github"
       },
       "original": {
@@ -1130,11 +1130,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796674310,
-        "narHash": "sha256-Dl9LEnONSB7zJcCvbL+fxLvnJxKsimMBINEsTofAUCc=",
+        "lastModified": 1797801128,
+        "narHash": "sha256-0yn5BNtdQi/nNBfKrN+sJtzEWBv+naO2eLbs9wZ70lQ=",
         "owner": "Mic92",
         "repo": "tincr",
-        "rev": "820df31b3058b2803a292a2ddc3651794d1e0158",
+        "rev": "ffa64ec2a80441831e641351112e5151b0ddf2db",
         "type": "github"
       },
       "original": {
