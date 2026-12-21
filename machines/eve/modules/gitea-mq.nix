@@ -29,6 +29,11 @@ in
 
     github = {
       appId = 3518559;
+      # The App is public so it can be installed on more than one account.
+      allowedOwners = [
+        "Mic92"
+        "tincr"
+      ];
       # The .pem that GitHub generates for the app, stored by hand.
       privateKeyFile = "/run/bunker-creds.sock";
       # gitea-mq pushes the webhook secret to the App on startup, so it is
