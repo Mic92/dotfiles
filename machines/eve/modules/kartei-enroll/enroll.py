@@ -7,6 +7,7 @@ confbase of the enrolment host. Usage on that host:
     tinc -n retiolum invite -e KARTEI_NS=<namespace> <node>
     tinc -n retiolum invite --replace <node>
     tinc -n retiolum invite --replace -e KARTEI_NS=<namespace> <node>  # PR still open
+    tinc -n retiolum invite -e ONDEMAND=1 ...  # a phone that sleeps while unused
 
 Configuration comes from the environment (set by the NixOS module):
 KARTEI_HOSTS_JSON, KARTEI_REPO, KARTEI_BASE, KARTEI_GITHUB_APP_ID,
@@ -93,6 +94,8 @@ def created() -> None:
             f"Route = {NET4}",
             "DNSAddress = 10.243.0.53",
         ]
+    if os.environ.get("ONDEMAND"):
+        lines += ["OnDemand = yes", "AutoConnect = no"]
     # Keys for the invitee go into the first chunk, before the separator.
     inv = Path(os.environ["INVITATION_FILE"])
     text = inv.read_text()

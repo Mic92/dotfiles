@@ -1130,11 +1130,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797801128,
-        "narHash": "sha256-0yn5BNtdQi/nNBfKrN+sJtzEWBv+naO2eLbs9wZ70lQ=",
+        "lastModified": 1798053021,
+        "narHash": "sha256-6Rnp1ggt3tAO00taWT7Y5xoQ2VnTgR0Tw4g7yIVesgQ=",
         "owner": "Mic92",
         "repo": "tincr",
-        "rev": "ffa64ec2a80441831e641351112e5151b0ddf2db",
+        "rev": "8e1e09ffc53e2bedfc03b71f4e7e7e08edd2b3a5",
         "type": "github"
       },
       "original": {
