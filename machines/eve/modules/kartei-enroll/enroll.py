@@ -78,9 +78,21 @@ def resolve(node: str) -> tuple[str, str, str | None, bool]:
 def created() -> None:
     node = os.environ["NODE"]
     _ns, ip6, ip4, _new = resolve(node)
-    lines = [f"Ifconfig = {ip6}/16", f"Route = {NET6}", f"BundleUrl = {BUNDLE_URL}"]
+    lines = [
+        f"Ifconfig = {ip6}/16",
+        f"Subnet = {ip6}",
+        f"Route = {NET6}",
+        "DNSAddress = 42::53",
+        "DNSSuffix = r",
+        f"BundleUrl = {BUNDLE_URL}",
+    ]
     if ip4:
-        lines += [f"Ifconfig = {ip4}/16", f"Route = {NET4}"]
+        lines += [
+            f"Ifconfig = {ip4}/16",
+            f"Subnet = {ip4}",
+            f"Route = {NET4}",
+            "DNSAddress = 10.243.0.53",
+        ]
     # Keys for the invitee go into the first chunk, before the separator.
     inv = Path(os.environ["INVITATION_FILE"])
     text = inv.read_text()
@@ -209,6 +221,10 @@ def accepted() -> None:
     prune_overlay(host_file)
     ns, ip6, _ip4, new = resolve(node)
     key = pubkey(host_file)
+    if new and "Subnet" not in host_file.read_text():
+        # Overrides the file from kartei until the next node joins.
+        with host_file.open("a") as f:
+            f.write(f"\nSubnet = {ip6}\n")
 
     d = f"{ns}/hosts/{node}/retiolum"
     files = {f"{d}/ed25519.key": key + "\n"}
