@@ -423,6 +423,8 @@ in
   groups.litellm.secrets = {
     # Stored by hand: the API key for https://inference.p0.contact
     p0-api-key = kinds.external { };
+    # Stored by hand: a key from https://llm.dos.cit.tum.de
+    dse-api-key = kinds.external { };
     master-key = mkKind {
       runtimeInputs = [ pkgs.openssl ];
       script = ''
@@ -432,6 +434,7 @@ in
     env = kinds.envFile {
       LITELLM_MASTER_KEY = groups.litellm.secrets.master-key;
       P0_API_KEY = groups.litellm.secrets.p0-api-key;
+      DSE_API_KEY = groups.litellm.secrets.dse-api-key;
     };
   };
 }

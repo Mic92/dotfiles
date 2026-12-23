@@ -1,6 +1,6 @@
-# OpenAI-compatible gateway in front of our Qwen deployments. jack
-# (self-hosted vLLM) is the primary backend; p0 is only used when jack
-# fails. Clients see a single model name; hosts in retiolum need no key.
+# OpenAI-compatible gateway in front of our Qwen deployments. The chair's
+# LiteLLM (self-hosted vLLM on several GPUs) is the primary backend; p0 is
+# only used when it fails. Clients see a single model name; hosts in retiolum need no key.
 { config, ... }:
 let
   port = 4000;
@@ -24,8 +24,8 @@ in
           model_name = model;
           litellm_params = {
             model = "hosted_vllm/qwen";
-            api_base = "http://jack.r:8000/v1";
-            api_key = "dummy";
+            api_base = "http://litellm.r:4000/v1";
+            api_key = "os.environ/DSE_API_KEY";
           };
         }
         {

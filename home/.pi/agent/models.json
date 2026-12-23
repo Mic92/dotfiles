@@ -7,7 +7,7 @@
       "models": [
         {
           "id": "qwen",
-          "name": "Qwen (jack → p0 fallback)",
+          "name": "Qwen (DSE → p0 fallback)",
           "contextWindow": 524288,
           "reasoning": true,
           "input": ["text", "image"],
@@ -19,14 +19,14 @@
         }
       ]
     },
-    "jack": {
-      "baseUrl": "http://jack.r:8000/v1",
+    "dse": {
+      "baseUrl": "http://litellm.r:4000/v1",
       "api": "openai-completions",
-      "apiKey": "dummy",
+      "apiKey": "!rbw get dse-llm-api-key",
       "models": [
         {
           "id": "qwen",
-          "name": "Qwen 4 (35B, jack)",
+          "name": "Qwen 4 (35B, DSE)",
           "contextWindow": 1048576,
           "input": ["text"],
           "reasoning": true,
