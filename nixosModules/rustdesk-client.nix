@@ -74,6 +74,8 @@ in
     ]
     ++ lib.flatten (
       map (user: [
+        # Without this line tmpfiles creates .config as root for a new user.
+        "d /home/${user}/.config 0755 ${user} users -"
         "d /home/${user}/.config/rustdesk 0755 ${user} users -"
         "f+ /home/${user}/.config/rustdesk/RustDesk2.toml 0644 ${user} users - ${configLine}"
         # Desktop shortcut following the current system closure (never stale).
