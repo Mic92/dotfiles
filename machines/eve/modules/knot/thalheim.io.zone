@@ -50,7 +50,6 @@ blog IN CNAME mic92.github.io.
 vmsh IN CNAME mic92.github.io.
 
 _acme-challenge IN NS ns1.thalheim.io.
-bernie IN NS ns1.thalheim.io.
 blob64 IN NS ns1.thalheim.io.
 matchbox IN NS ns1.thalheim.io.
 rauter IN NS ns1.thalheim.io.

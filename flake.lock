@@ -517,11 +517,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798054668,
-        "narHash": "sha256-OsXVp1dc87PYUl+nlzhBuyewvByhhuVCCKtfMEYyCZs=",
+        "lastModified": 1798104453,
+        "narHash": "sha256-l946YSPpdN2pXU5DpsjyHsm6QMGONUPml4biyKv6KPE=",
         "owner": "krebs",
         "repo": "kartei",
-        "rev": "f5d7913925ba0c4805d5cdd01573d41508d12a03",
+        "rev": "c7226e0f3e4e4aff5156b3f6692081aeb31276a8",
         "type": "github"
       },
       "original": {

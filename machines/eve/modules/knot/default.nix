@@ -115,11 +115,6 @@ in
           key = "rauter";
           action = "update";
         }
-        {
-          id = "bernie_acl";
-          key = "bernie";
-          action = "update";
-        }
       ];
 
       mod-rrl = [
@@ -181,15 +176,6 @@ in
           journal-content = "all";
         }
         {
-          id = "bernie";
-          semantic-checks = "on";
-          acl = [ "bernie_acl" ];
-          zonefile-sync = "-1";
-          zonefile-load = "difference-no-serial";
-          serial-policy = "dateserial";
-          journal-content = "all";
-        }
-        {
           id = "matchbox";
           semantic-checks = "on";
           acl = [ "matchbox_acl" ];
@@ -235,12 +221,6 @@ in
           file = dyndns "matchbox.thalheim.io";
           template = "dyndns";
           acl = [ "matchbox_acl" ];
-        }
-        {
-          domain = "bernie.thalheim.io";
-          file = dyndns "bernie.thalheim.io";
-          template = "dyndns";
-          acl = [ "bernie_acl" ];
         }
         {
           domain = "turingmachine.thalheim.io";
