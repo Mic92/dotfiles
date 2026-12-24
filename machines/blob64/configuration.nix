@@ -26,6 +26,12 @@
 
   services.openssh.enable = true;
 
+  # The network of blob64 does not let UDP through to the bunker on eve.
+  # Retiolum falls back to TCP.
+  services.bunker-creds.addr = [
+    "[${self.nixosConfigurations.eve.config.networking.retiolum.ipv6}]:4433"
+  ];
+
   environment.systemPackages = [ pkgs.smartmontools ];
 
   systemd.network.networks."10-uplink" = {
