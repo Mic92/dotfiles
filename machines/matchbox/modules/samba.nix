@@ -13,7 +13,8 @@
         security = "user";
         workgroup = "WORKGROUP";
         "server string" = "Raspberry Pi";
-        "hosts allow" = "192.168.178.0/255.255.255.0 2000::/3";
+        # Home network only: IPv4, the router's ULA prefix and link-local.
+        "hosts allow" = "192.168.178.0/255.255.255.0 fdf7:2de6:251f:1::/64 fe80::/10";
         interfaces = "enp* eth* end*";
         "max log size" = "50";
         "dns proxy" = false;
@@ -24,9 +25,7 @@
         path = "/mnt/hdd/public";
         "force user" = "thalheim";
         "force group" = "users";
-        public = "yes";
         "guest ok" = "no";
-        #"only guest" = "yes";
         "create mask" = "0644";
         "directory mask" = "2777";
         writable = "yes";
