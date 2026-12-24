@@ -1,0 +1,75 @@
+--- a/crates/rqbit/src/main.rs
++++ b/crates/rqbit/src/main.rs
+@@ -562,6 +562,30 @@
+     }
+ }
+ 
++/// 12 base36 characters whose digits sum up to a multiple of 36.
++fn peer_id_with_prefix(prefix: &str) -> anyhow::Result<librqbit::dht::Id20> {
++    const POOL: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
++    if prefix.len() != 8 {
++        bail!("peer id prefix must be 8 bytes long");
++    }
++    let mut id = librqbit::generate_peer_id(prefix.as_bytes());
++    let mut total = 0;
++    for b in &mut id.0[8..19] {
++        let digit = usize::from(*b) % POOL.len();
++        total += digit;
++        *b = POOL[digit];
++    }
++    id.0[19] = POOL[(POOL.len() - total % POOL.len()) % POOL.len()];
++    Ok(id)
++}
++
++fn peer_id_from_env() -> anyhow::Result<Option<librqbit::dht::Id20>> {
++    std::env::var("RQBIT_PEER_ID_PREFIX")
++        .ok()
++        .map(|prefix| peer_id_with_prefix(&prefix))
++        .transpose()
++}
++
+ async fn parse_trackers_file(filename: &str) -> anyhow::Result<HashSet<url::Url>> {
+     let content = tokio::fs::read_to_string(filename)
+         .await
+@@ -645,7 +669,7 @@
+         dht,
+         // This will be overridden by "server start" below if needed.
+         persistence: None,
+-        peer_id: None,
++        peer_id: peer_id_from_env()?,
+         listen,
+         connect: Some(ConnectionOptions {
+             proxy_url: opts.socks_url.take(),
+@@ -690,7 +714,7 @@
+         peer_limit: opts.peer_limit,
+         runtime_worker_threads: Some(opts.max_blocking_threads as usize),
+         ipv4_only: opts.ipv4_only,
+-        client_name_and_version: None,
++        client_name_and_version: std::env::var("RQBIT_CLIENT_NAME").ok(),
+     };
+ 
+     #[allow(clippy::needless_update)]
+@@ -1238,6 +1262,23 @@
+ 
+ #[cfg(test)]
+ mod tests {
++    #[test]
++    fn test_peer_id_with_prefix() {
++        for _ in 0..1000 {
++            let id = super::peer_id_with_prefix("-xx1234-").unwrap();
++            assert_eq!(&id.0[..8], b"-xx1234-");
++            let sum: u32 = id.0[8..]
++                .iter()
++                .map(|b| {
++                    assert!(!b.is_ascii_uppercase());
++                    char::from(*b).to_digit(36).unwrap()
++                })
++                .sum();
++            assert_eq!(sum % 36, 0);
++        }
++        assert!(super::peer_id_with_prefix("-xx-").is_err());
++    }
++
+     #[cfg(not(target_os = "windows"))]
+     #[test]
+     fn test_parse_umask() {

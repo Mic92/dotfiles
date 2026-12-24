@@ -71,7 +71,7 @@ Alternatively, in the web page press "▶ Open in Infuse" on a video.
    - _Remove with files_: everything is deleted.
 
 If you are unsure, remove the torrent only and ask before deleting files — some
-downloads must keep seeding for the tracker.
+downloads must keep seeding.
 
 ## Rules of thumb
 

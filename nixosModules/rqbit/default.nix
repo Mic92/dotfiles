@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 let
   autheliaLocation = {
     proxyPass = "http://127.0.0.1:9091/api/verify";
@@ -34,6 +34,9 @@ in
 {
   services.rqbit = {
     enable = true;
+    package = pkgs.rqbit.overrideAttrs (old: {
+      patches = (old.patches or [ ]) ++ [ ./client-identity.patch ];
+    });
     peerPort = 50000;
     openFirewall = true;
   };
@@ -43,9 +46,16 @@ in
   boot.kernel.sysctl."net.ipv4.ip_local_reserved_ports" = 50000;
 
   systemd.services.rqbit.environment = {
-    # Private tracker: no DHT, no UPnP
     RQBIT_DHT_DISABLE = "true";
     RQBIT_UPNP_PORT_FORWARD_DISABLE = "true";
+  };
+
+  systemd.services.rqbit.serviceConfig.EnvironmentFile = [
+    config.services.bunker-creds.files.rqbit-env.path
+  ];
+  services.bunker-creds.files.rqbit-env = {
+    credentials = [ "env@rqbit" ];
+    restartUnits = [ "rqbit" ];
   };
 
   # Allow nginx (warez.thalheim.io) to read downloaded files

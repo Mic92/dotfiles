@@ -223,6 +223,7 @@ in
     (file "knot" "keys")
     (file "acme" "rfc2136-env")
     (file "nginx" "secure-link")
+    (file "rqbit" "env")
     (file "tum-builder" "ssh-key")
     (file "wg-sicily" "private-key")
     {
@@ -250,6 +251,8 @@ in
     acme.secrets.rfc2136-env = kinds.external { };
     # An nginx snippet with the secure_link_md5 directive of the download sites.
     nginx.secrets.secure-link = kinds.external { };
+    # Extra environment of rqbit.
+    rqbit.secrets.env = kinds.external { };
     # The ssh key for the build machines of TUM.
     tum-builder.secrets.ssh-key = kinds.external { };
     # The peer knows the public key of this WireGuard key.
