@@ -63,8 +63,6 @@ let
         "/home/*/.mozilla/firefox/*/storage"
         "/home/*/Android"
         "/var/lib/containerd"
-        # already included in database backup
-        "/var/lib/postgresql"
         "/var/lib/docker/"
         "/var/log/journal"
         "/var/lib/systemd"
@@ -75,7 +73,9 @@ let
         "/home/joerg/sync"
         "/home/joerg/Videos"
         "/home/joerg/mnt"
-      ];
+      ]
+      # already included in database backup
+      ++ lib.optional config.services.postgresqlBackup.enable "/var/lib/postgresql";
     };
   jobs = map (name: "borgbackup-job-${name}") (builtins.attrNames config.services.borgbackup.jobs);
 in

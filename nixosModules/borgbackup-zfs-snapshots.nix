@@ -98,6 +98,16 @@ in
             paths = lib.mkOption {
               apply = paths: if config.useZfsSnapshots then map (transformPathToSnapshot name) paths else paths;
             };
+
+            # borg matches excludes against the path it reads, i.e. the snapshot.
+            exclude = lib.mkOption {
+              apply =
+                patterns:
+                if config.useZfsSnapshots then
+                  map (p: if lib.hasPrefix "/" p then transformPathToSnapshot name p else p) patterns
+                else
+                  patterns;
+            };
           };
 
           config = lib.mkIf config.useZfsSnapshots {
