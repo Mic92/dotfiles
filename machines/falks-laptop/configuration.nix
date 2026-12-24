@@ -1,5 +1,7 @@
 {
   config,
+  lib,
+  pkgs,
   self,
   ...
 }:
@@ -44,6 +46,20 @@
   services.matchbox-share.users = [ "falk" ];
 
   programs.thunderbird.enable = true;
+
+  # For audio books. Plasma opens audio files in Elisa otherwise.
+  environment.systemPackages = [ pkgs.vlc ];
+  xdg.mime.defaultApplications = lib.genAttrs [
+    "audio/mpeg"
+    "audio/mp4"
+    "audio/x-m4b"
+    "audio/flac"
+    "audio/ogg"
+    "audio/x-vorbis+ogg"
+    "audio/x-opus+ogg"
+    "audio/x-wav"
+    "audio/x-mpegurl"
+  ] (_: "vlc.desktop");
 
   system.stateVersion = "26.11";
 }
