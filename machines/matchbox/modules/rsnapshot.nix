@@ -31,6 +31,7 @@
       ''}
       retain	daily	30
       retain	monthly	3
+      exclude	/mnt/hdd/public/falk/Hoerbuch
       backup	/home	matchbox/
       backup	/etc	matchbox/
       backup	/var	matchbox/
