@@ -1,7 +1,8 @@
 # The wireguard mesh that is described in machines/fleet.nix.
 #
-# The private key and the public keys of the other members come from the
-# secret bunker as credentials of one unit, which sets up the interface.
+# The private key, the public keys of the other members and the keys
+# shared with them come from the secret bunker as credentials of one
+# unit, which sets up the interface.
 {
   config,
   fleet,
@@ -10,7 +11,12 @@
   ...
 }:
 let
-  inherit (fleet.wireguard) controllers peers domain;
+  inherit (fleet.wireguard)
+    controllers
+    peers
+    domain
+    pskGroup
+    ;
   host = config.networking.hostName;
   interface = "wireguard";
   isController = controllers ? ${host};
@@ -37,8 +43,11 @@ let
     lib.mapAttrs controllerEntry (removeAttrs controllers [ host ])
     // lib.optionalAttrs isController (lib.mapAttrs peerEntry peers);
 
+  psk = name: "psk@${pskGroup host name}";
+
   setPeer = name: peer: ''
     wg set ${interface} peer "$(cat "$CREDENTIALS_DIRECTORY/${name}")" \
+      preshared-key "$CREDENTIALS_DIRECTORY/${psk name}" \
       allowed-ips ${lib.concatStringsSep "," peer.allowedIPs} \
       persistent-keepalive 25 ${lib.optionalString (peer.endpoint != null) "endpoint ${peer.endpoint}"}
   '';
@@ -71,7 +80,11 @@ in
     # This is not networking.wireguard, because its unit is ordered before
     # network.target. A unit that waits for the bunker there keeps the
     # network from coming up, and on eve the bunker itself from starting.
-    services.bunker-creds.consumers.wireguard-mesh = [ "key" ] ++ lib.attrNames others;
+    services.bunker-creds.consumers.wireguard-mesh = [
+      "key"
+    ]
+    ++ lib.attrNames others
+    ++ map psk (lib.attrNames others);
     systemd.services.wireguard-mesh = {
       description = "Wireguard mesh";
       wantedBy = [ "multi-user.target" ];

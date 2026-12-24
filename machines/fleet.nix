@@ -145,6 +145,17 @@ rec {
   # the prefix of the controller and its own suffix.
   wireguard = {
     domain = "x";
+    # The bunker group with the preshared key of two members. Both ends
+    # have to get the same name, whichever asks.
+    pskGroup =
+      a: b:
+      "wireguard-psk-"
+      + builtins.concatStringsSep "-" (
+        builtins.sort builtins.lessThan [
+          a
+          b
+        ]
+      );
     controllers = {
       eva = {
         endpoint = "eva.i";
