@@ -1,6 +1,8 @@
 {
   pkgs,
+  lib,
   config,
+  fleet,
   ...
 }:
 {
@@ -13,8 +15,16 @@
         security = "user";
         workgroup = "WORKGROUP";
         "server string" = "Raspberry Pi";
-        # Home network only: IPv4, the router's ULA prefix and link-local.
-        "hosts allow" = "192.168.178.0/255.255.255.0 fdf7:2de6:251f:1::/64 fe80::/10";
+        # The home network (IPv4, the router's ULA prefix and link-local) and
+        # wireguard, which the laptops of my parents use to reach matchbox.x.
+        "hosts allow" = lib.concatStringsSep " " (
+          [
+            "192.168.178.0/255.255.255.0"
+            "fdf7:2de6:251f:1::/64"
+            "fe80::/10"
+          ]
+          ++ map (controller: "${controller.prefix}::/56") (lib.attrValues fleet.wireguard.controllers)
+        );
         interfaces = "enp* eth* end*";
         "max log size" = "50";
         "dns proxy" = false;
