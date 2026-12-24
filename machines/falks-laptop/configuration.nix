@@ -42,6 +42,7 @@
     inherit (config.users.users.joerg) openssh;
   };
   services.rustdesk-client.users = [ "falk" ];
+  services.matchbox-share.users = [ "falk" ];
 
   environment.systemPackages = [ pkgs.thunderbird ];
 

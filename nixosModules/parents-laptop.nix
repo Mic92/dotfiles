@@ -11,6 +11,8 @@
     ./pipewire.nix
     ./fhs-compat.nix
     ./rustdesk-client.nix
+    ./firefox.nix
+    ./matchbox-share.nix
 
     self.nixosModules.default
     self.inputs.home-manager.nixosModules.home-manager
@@ -35,7 +37,6 @@
   };
 
   environment.systemPackages = with pkgs; [
-    firefox
     celluloid
     mpv
     inkscape

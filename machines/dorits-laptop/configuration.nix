@@ -39,6 +39,7 @@
     inherit (config.users.users.joerg) openssh;
   };
   services.rustdesk-client.users = [ "dorit" ];
+  services.matchbox-share.users = [ "dorit" ];
 
   environment.systemPackages = [ self.packages.${pkgs.stdenv.hostPlatform.system}.cewe-fotowelt ];
 
