@@ -26,6 +26,19 @@
 
   i18n.defaultLocale = "de_DE.UTF-8";
 
+  # Mozilla programs do not follow the locale of the system on their own.
+  programs.firefox = {
+    languagePacks = [ "de" ];
+    policies.RequestedLocales = [ "de" ];
+  };
+  programs.thunderbird = {
+    languagePacks = [ "de" ];
+    policies.RequestedLocales = [ "de" ];
+  };
+
+  # Where Firefox and Thunderbird look for dictionaries to check the spelling.
+  environment.sessionVariables.DICPATH = "/run/current-system/sw/share/hunspell";
+
   networking.networkmanager.enable = true;
   time.timeZone = null;
   services.geoclue2.enable = true;
@@ -46,6 +59,7 @@
     aspellDicts.fr
     aspellDicts.en
     hunspell
+    hunspellDicts.de_DE
     hunspellDicts.en-gb-ise
     gimp
     wl-clipboard

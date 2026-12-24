@@ -1,6 +1,5 @@
 {
   config,
-  pkgs,
   self,
   ...
 }:
@@ -44,7 +43,7 @@
   services.rustdesk-client.users = [ "falk" ];
   services.matchbox-share.users = [ "falk" ];
 
-  environment.systemPackages = [ pkgs.thunderbird ];
+  programs.thunderbird.enable = true;
 
   system.stateVersion = "26.11";
 }
