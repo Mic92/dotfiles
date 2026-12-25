@@ -24,8 +24,8 @@ in
     };
     Service = {
       # The journal shows where the time between a command and its reply goes.
-      # My watch gets in with ~/.config/voice-assistant/watch-token, see
-      # machines/turingmachine/modules/caddy.nix.
+      # My watch and phone get in with ~/.config/voice-assistant/watch-token
+      # and phone-token, see machines/turingmachine/modules/caddy.nix.
       ExecStart = "${packages.voice-assistant}/bin/voice-assistant --verbose --watch 127.0.0.1:8765";
       Environment = [ path ];
       Restart = "on-failure";
