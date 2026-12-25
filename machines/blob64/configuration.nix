@@ -16,6 +16,7 @@
     ../../nixosModules/radicle-mic92.nix
     ./modules/photoprism.nix
     ./modules/phantun.nix
+    ./modules/rqbit.nix
   ];
 
   nixpkgs.pkgs = self.inputs.nixpkgs.legacyPackages.x86_64-linux;
