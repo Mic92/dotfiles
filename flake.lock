@@ -985,11 +985,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798301245,
-        "narHash": "sha256-JqbXVC2nOuhgwbS4kdE8o7ms9R1+4XknKHcwhsCcc7Q=",
+        "lastModified": 1798317739,
+        "narHash": "sha256-7VCeRFZ53LFP4wcsmbeAt0Qharw21xCQgohFBfBVfSM=",
         "owner": "numtide",
         "repo": "secret-bunker-iroh",
-        "rev": "8b5ecf79070593820d9b51c0c6f4247b742b2286",
+        "rev": "326a19fe19bc595d543e981c02da9c004f136935",
         "type": "github"
       },
       "original": {
@@ -1011,11 +1011,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798301277,
-        "narHash": "sha256-nC4v1qT4vB3ToDmAUT9F21A5TVYzXsqB4yECA6F0teM=",
+        "lastModified": 1798310373,
+        "narHash": "sha256-CVk9nwJUQVTT7jic5+P/5pyOWjKMEfJJLu3DeS58yVc=",
         "owner": "numtide",
         "repo": "ship",
-        "rev": "4ebb9d35ce8da480b6b67385675495abe813df9a",
+        "rev": "ffaad8113f9fc4c95378b74276e18f722aaa9eb8",
         "type": "github"
       },
       "original": {

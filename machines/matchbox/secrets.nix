@@ -21,7 +21,6 @@ in
   # The password of the samba user thalheim.
   hosts.matchbox.consumers.samba-smbd.password = kinds.passphrase {
     words = 5;
-    scope = "host";
   };
 
   hosts.matchbox.files.rsyncd-secrets = secrets.secrets-file;

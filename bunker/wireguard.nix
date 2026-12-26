@@ -16,7 +16,6 @@ let
   inherit (site.wireguard) controllers peers pskGroup;
   members = controllers // peers;
   key = kinds.wireguardKey {
-    scope = "host";
     publish.public-key = "wireguard-mesh";
   };
   # Peers only talk to controllers, controllers to every member.

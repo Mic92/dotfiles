@@ -31,7 +31,6 @@
   hosts = lib.mapAttrs (host: _: {
     files.root-password-hash = {
       secret = kinds.passwordHash {
-        scope = "host";
         password = config.groups.root-password.secrets.${host};
       };
       # The hash is read when users are created at boot, before the bunker

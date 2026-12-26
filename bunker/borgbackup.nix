@@ -15,12 +15,10 @@ in
     lib.genAttrs (fleet.withTag "backup") (_: {
       files = {
         borgbackup-ssh = kinds.sshKey {
-          scope = "host";
           publish.public-key = authorizedKeys;
         };
         borgbackup-repokey = kinds.passphrase {
           words = 6;
-          scope = "host";
         };
       };
     })

@@ -136,20 +136,18 @@ in
     };
   };
 
-  hosts.eve.consumers = {
-    # What the effect renew-step-intermediate needs to sign a certificate.
-    nixbot."effects-secret__github_colon_Mic92_slash_dotfiles" = mkKind {
-      inputs = {
-        ca = groups.step-ca-root.secrets.ca;
-        intermediate-key = groups.step-ca.secrets.intermediate-key;
-      };
-      runtimeInputs = [ pkgs.jq ];
-      script = ''
-        jq -n --rawfile ca_crt "$in/ca.crt" --rawfile ca_key "$in/ca" \
-          --rawfile int_key "$in/intermediate-key" \
-          '{ "step-ca": { data: { "ca.crt": $ca_crt, "ca.key": $ca_key, "intermediate.key": $int_key }, condition: "isDefaultBranch" } }' \
-          > "$out/value"
-      '';
+  # What the effect renew-step-intermediate needs to sign a certificate.
+  groups.nixbot.secrets."effects-secret__github_colon_Mic92_slash_dotfiles" = mkKind {
+    inputs = {
+      ca = groups.step-ca-root.secrets.ca;
+      intermediate-key = groups.step-ca.secrets.intermediate-key;
     };
+    runtimeInputs = [ pkgs.jq ];
+    script = ''
+      jq -n --rawfile ca_crt "$in/ca.crt" --rawfile ca_key "$in/ca" \
+        --rawfile int_key "$in/intermediate-key" \
+        '{ "step-ca": { data: { "ca.crt": $ca_crt, "ca.key": $ca_key, "intermediate.key": $int_key }, condition: "isDefaultBranch" } }' \
+        > "$out/value"
+    '';
   };
 }

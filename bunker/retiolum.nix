@@ -28,7 +28,6 @@ in
 
   hosts = lib.mapAttrs (_: _: {
     consumers.tincr-retiolum.ed25519_key = mkKind {
-      scope = "host";
       outputs = [
         "value"
         "public-key"

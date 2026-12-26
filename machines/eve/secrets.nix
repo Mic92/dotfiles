@@ -7,7 +7,6 @@
   ...
 }:
 let
-  eve = config.hosts.eve.consumers;
   inherit (config) groups;
   ldapPassword = kinds.random {
     bytes = 24;
@@ -84,157 +83,177 @@ in
   };
 
   hosts.eve.consumers = lib.mkMerge [
+    # Services that load all secrets of the group with their name.
+    (lib.genAttrs [
+      "geoipupdate"
+      "gitea"
+      "gitea-mq"
+      "grafana"
+      "harmonia-dev"
+      "mastodon-hnbot"
+      "matrix-synapse"
+      "missioncontrol"
+      "nextcloud-ldap-config"
+      "paperless-scheduler"
+      "radicle-mirror"
+      "vaultwarden_ldap"
+    ] (name: groups.${name}.secrets))
     {
-      paperless-scheduler.PAPERLESS_ADMIN_PASSWORD = kinds.passphrase { words = 5; };
+      # tack-env is a file, see hosts.eve.files.
+      nixbot = removeAttrs groups.nixbot.secrets [ "tack-env" ];
 
-      grafana.secret-key = kinds.random { };
-      grafana.lldap-bind-password = ldapPassword;
+      stalwart = removeAttrs groups.stalwart.secrets [ "aliases" ];
+      stalwart-aliases = { inherit (groups.stalwart.secrets) aliases; };
+
       grafana."password@loki" = groups.loki.secrets.password;
-
-      missioncontrol.caldav-password = ldapPassword;
-      # The assistant in the kitchen: a Kagi session link to search the
-      # web with and a Google Maps API key for routes.
-      missioncontrol.search-session = kinds.external { };
-      missioncontrol.maps-key = kinds.external { };
 
       # lldap-ensure sets the password of every user it creates.
       lldap-ensure = {
-        "caldav-password@missioncontrol" = eve.missioncontrol.caldav-password;
-        "lldap-bind-password@grafana" = eve.grafana.lldap-bind-password;
-        "ldap-bind-password@authelia-main" = eve.authelia-main.ldap-bind-password;
-        "ldap-password@vaultwarden_ldap" = eve.vaultwarden_ldap.ldap-password;
+        "caldav-password@missioncontrol" = groups.missioncontrol.secrets.caldav-password;
+        "lldap-bind-password@grafana" = groups.grafana.secrets.lldap-bind-password;
+        "ldap-bind-password@authelia-main" = groups.authelia-main.secrets.ldap-bind-password;
+        "ldap-password@vaultwarden_ldap" = groups.vaultwarden_ldap.secrets.ldap-password;
         "ldap-password@hermes" = groups.hermes.secrets.ldap-password;
+        "mail-password@gitea" = groups.gitea.secrets.mail-password;
+        "ldap-password@nextcloud-ldap-config" = groups.nextcloud-ldap-config.secrets.ldap-password;
+        "ldap_password@stalwart" = groups.stalwart.secrets.ldap_password;
       };
 
       authelia-main = {
         oidcHmacSecretFile = kinds.random {
           bytes = 64;
           format = "base64";
-          scope = "host";
         };
-        oidcIssuerPrivateKeyFile = kinds.rsaKey { scope = "host"; };
-        "oidc-client-secret.hash@nixbot" = eve.nixbot.oidc-client-secret;
-        "oidc-client-secret.hash@matrix-synapse" = eve.matrix-synapse.oidc-client-secret;
+        oidcIssuerPrivateKeyFile = kinds.rsaKey { };
+        "oidc-client-secret.hash@nixbot" = groups.nixbot.secrets.oidc-client-secret;
+        "oidc-client-secret.hash@matrix-synapse" = groups.matrix-synapse.secrets.oidc-client-secret;
         "oidc-client-secret.hash@punchcard" = groups.punchcard.secrets.oidc-client-secret;
       };
-      nixbot = {
-        oidc-client-secret = kinds.oidcClient { };
-        # Stored by hand: a Gitea access token (write:repository,
-        # write:issue, read:user), the Gitea OAuth client secret, and the
-        # Codecov upload token for harmonia.
-        gitea-token = kinds.external { };
-        gitea-oauth-secret = kinds.external { };
-        codecov-token = kinds.external { };
-        tangled-api-token = kinds.random { };
-        tangled-webhook-secret = kinds.random { };
-        # The credential names are the ones nixbot looks up for a repository.
-        "effects-secret__github_colon_nix-community_slash_harmonia" = mkKind {
-          inputs.token = eve.nixbot.codecov-token;
-          runtimeInputs = [ pkgs.jq ];
-          script = ''
-            jq -n --rawfile token "$in/token" '{ codecov: { data: { token: $token } } }' > "$out/value"
-          '';
-        };
-        # Signing keys of the F-Droid repository of tincr. The fingerprint
-        # of the repository key is public.
-        "effects-secret__github_colon_tincr_slash_tincr" = mkKind {
-          outputs = [
-            "value"
-            "fingerprint"
-          ];
-          runtimeInputs = [
-            pkgs.jdk17_headless
-            pkgs.jq
-            pkgs.openssl
-          ];
-          script = ''
-            pw=$(openssl rand -hex 16)
-            for k in apk repo; do
-              keytool -genkeypair -keystore $k.p12 -storetype PKCS12 -alias $k \
-                -keyalg RSA -keysize 4096 -validity 10000 -dname CN=tincr \
-                -storepass "$pw" -keypass "$pw"
-            done
-            keytool -exportcert -keystore repo.p12 -alias repo -storepass "$pw" |
-              openssl dgst -sha256 -hex | cut -d" " -f2 | tr a-f A-F > "$out/fingerprint"
-            jq -n --arg a "$(base64 -w0 apk.p12)" --arg r "$(base64 -w0 repo.p12)" --arg p "$pw" \
-              '{ fdroid: { data: { apk_keystore: $a, repo_keystore: $r, password: $p } } }' > "$out/value"
-          '';
-        };
-      };
-      matrix-synapse.oidc-client-secret = kinds.oidcClient { };
 
-      vaultwarden_ldap = {
-        ldap-password = ldapPassword;
-        # The second output is the line ADMIN_TOKEN='<argon2 hash>'.
-        admin-token = mkKind {
-          outputs = [
-            "value"
-            "env"
-          ];
-          runtimeInputs = [
-            pkgs.openssl
-            pkgs.libargon2
-          ];
-          script = ''
-            openssl rand 64 | openssl base64 -A | tr '+/' '-_' | tr -d '=' > "$out/value"
-            salt=$(openssl rand -base64 16 | tr -d '\n')
-            # The preset of bitwarden: m=64MiB, t=3, p=4.
-            hash=$(printf %s "$(cat "$out/value")" | argon2 "$salt" -id -t 3 -m 16 -p 4 -l 32 -e)
-            echo "ADMIN_TOKEN='$hash'" > "$out/env"
-          '';
-        };
-      };
       # The file also has the line of the account `vaultwarden-smtp`.
-      bunker-file-vaultwarden-env."admin-token.env@vaultwarden_ldap" = eve.vaultwarden_ldap.admin-token;
-    }
-    {
-      gitea-mq = {
-        # The private keys (PEM) of the GitHub Apps are stored by hand.
-        github-private-key = kinds.external { };
-        github-webhook-secret = kinds.passphrase { words = 6; };
-      };
-      radicle-mirror = {
-        gh-app-key = kinds.external { };
-        webhook-secret = kinds.passphrase { words = 6; };
-        radicle-key = kinds.sshKey { };
-      };
-    }
-    {
-      # Accounts in lldap. gitea also sends mail with its password.
-      gitea.mail-password = ldapPassword;
-      nextcloud-ldap-config.ldap-password = ldapPassword;
-      lldap-ensure = {
-        "mail-password@gitea" = eve.gitea.mail-password;
-        "ldap-password@nextcloud-ldap-config" = eve.nextcloud-ldap-config.ldap-password;
-      };
-
-      # Stored by hand:
-      #   password of joerg.hackernews50@thalheim.io on toot.matereal.eu
-      mastodon-hnbot.password = kinds.external { };
-      #   password of the admin of grafana
-      grafana.admin-password = kinds.external { };
-      #   license key of the MaxMind account that downloads GeoLite2
-      geoipupdate.license-key = kinds.external { };
-      #   signing key of cache.thalheim.io
-      harmonia-dev.sign-key-0 = kinds.external { };
-      #   private key (PEM), webhook secret and OAuth client secret of the
-      #   GitHub App of nixbot
-      nixbot = {
-        github-app-secret-key = kinds.external { };
-        github-webhook-secret = kinds.external { };
-        github-oauth-secret = kinds.external { };
-      };
-    }
-    {
-      stalwart = groups.stalwart.secrets;
-      lldap-ensure."ldap_password@stalwart" = groups.stalwart.secrets.ldap_password;
-      # One "alias destination" per line, stored by hand.
-      stalwart-aliases.aliases = kinds.external { };
+      bunker-file-vaultwarden-env."admin-token.env@vaultwarden_ldap" =
+        groups.vaultwarden_ldap.secrets.admin-token;
     }
   ];
 
+  groups.paperless-scheduler.secrets.PAPERLESS_ADMIN_PASSWORD = kinds.passphrase { words = 5; };
+
+  groups.grafana.secrets = {
+    secret-key = kinds.random { };
+    lldap-bind-password = ldapPassword;
+    # The password of the admin, stored by hand.
+    admin-password = kinds.external { };
+  };
+
+  groups.missioncontrol.secrets = {
+    caldav-password = ldapPassword;
+    # The assistant in the kitchen: a Kagi session link to search the
+    # web with and a Google Maps API key for routes.
+    search-session = kinds.external { };
+    maps-key = kinds.external { };
+  };
+
+  groups.nixbot.secrets = {
+    oidc-client-secret = kinds.oidcClient { };
+    # Stored by hand: a Gitea access token (write:repository,
+    # write:issue, read:user), the Gitea OAuth client secret, and the
+    # Codecov upload token for harmonia.
+    gitea-token = kinds.external { };
+    gitea-oauth-secret = kinds.external { };
+    codecov-token = kinds.external { };
+    tangled-api-token = kinds.random { };
+    tangled-webhook-secret = kinds.random { };
+    # The credential names are the ones nixbot looks up for a repository.
+    "effects-secret__github_colon_nix-community_slash_harmonia" = mkKind {
+      inputs.token = groups.nixbot.secrets.codecov-token;
+      runtimeInputs = [ pkgs.jq ];
+      script = ''
+        jq -n --rawfile token "$in/token" '{ codecov: { data: { token: $token } } }' > "$out/value"
+      '';
+    };
+    # Signing keys of the F-Droid repository of tincr. The fingerprint
+    # of the repository key is public.
+    "effects-secret__github_colon_tincr_slash_tincr" = mkKind {
+      outputs = [
+        "value"
+        "fingerprint"
+      ];
+      runtimeInputs = [
+        pkgs.jdk17_headless
+        pkgs.jq
+        pkgs.openssl
+      ];
+      script = ''
+        pw=$(openssl rand -hex 16)
+        for k in apk repo; do
+          keytool -genkeypair -keystore $k.p12 -storetype PKCS12 -alias $k \
+            -keyalg RSA -keysize 4096 -validity 10000 -dname CN=tincr \
+            -storepass "$pw" -keypass "$pw"
+        done
+        keytool -exportcert -keystore repo.p12 -alias repo -storepass "$pw" |
+          openssl dgst -sha256 -hex | cut -d" " -f2 | tr a-f A-F > "$out/fingerprint"
+        jq -n --arg a "$(base64 -w0 apk.p12)" --arg r "$(base64 -w0 repo.p12)" --arg p "$pw" \
+          '{ fdroid: { data: { apk_keystore: $a, repo_keystore: $r, password: $p } } }' > "$out/value"
+      '';
+    };
+    # The private key (PEM), webhook secret and OAuth client secret of the
+    # GitHub App, stored by hand.
+    github-app-secret-key = kinds.external { };
+    github-webhook-secret = kinds.external { };
+    github-oauth-secret = kinds.external { };
+    tack-env = kinds.envFile {
+      TACK_BUILDKITE_TOKEN = groups.nixbot.secrets.tangled-api-token;
+      TACK_BUILDKITE_WEBHOOK_SECRET = groups.nixbot.secrets.tangled-webhook-secret;
+    };
+  };
+
+  groups.matrix-synapse.secrets.oidc-client-secret = kinds.oidcClient { };
+
+  groups.vaultwarden_ldap.secrets = {
+    ldap-password = ldapPassword;
+    # The second output is the line ADMIN_TOKEN='<argon2 hash>'.
+    admin-token = mkKind {
+      outputs = [
+        "value"
+        "env"
+      ];
+      runtimeInputs = [
+        pkgs.openssl
+        pkgs.libargon2
+      ];
+      script = ''
+        openssl rand 64 | openssl base64 -A | tr '+/' '-_' | tr -d '=' > "$out/value"
+        salt=$(openssl rand -base64 16 | tr -d '\n')
+        # The preset of bitwarden: m=64MiB, t=3, p=4.
+        hash=$(printf %s "$(cat "$out/value")" | argon2 "$salt" -id -t 3 -m 16 -p 4 -l 32 -e)
+        echo "ADMIN_TOKEN='$hash'" > "$out/env"
+      '';
+    };
+  };
+
+  # The private keys (PEM) of the GitHub Apps are stored by hand.
+  groups.gitea-mq.secrets = {
+    github-private-key = kinds.external { };
+    github-webhook-secret = kinds.passphrase { words = 6; };
+  };
+  groups.radicle-mirror.secrets = {
+    gh-app-key = kinds.external { };
+    webhook-secret = kinds.passphrase { words = 6; };
+    radicle-key = kinds.sshKey { };
+  };
+
+  # Accounts in lldap. gitea also sends mail with its password.
+  groups.gitea.secrets.mail-password = ldapPassword;
+  groups.nextcloud-ldap-config.secrets.ldap-password = ldapPassword;
+
   # Stored by hand.
   groups = {
+    # The password of joerg.hackernews50@thalheim.io on toot.matereal.eu.
+    mastodon-hnbot.secrets.password = kinds.external { };
+    # License key of the MaxMind account that downloads GeoLite2.
+    geoipupdate.secrets.license-key = kinds.external { };
+    # The signing key of cache.thalheim.io.
+    harmonia-dev.secrets.sign-key-0 = kinds.external { };
     # TSIG keys in the format of knot:
     #   key:
     #   - id: acme
@@ -256,11 +275,6 @@ in
     tum-builder.secrets.ssh-key = kinds.external { };
     # The peer knows the public key of this WireGuard key.
     wg-sicily.secrets.private-key = kinds.external { };
-  };
-
-  groups.nixbot.secrets.tack-env = kinds.envFile {
-    TACK_BUILDKITE_TOKEN = eve.nixbot.tangled-api-token;
-    TACK_BUILDKITE_WEBHOOK_SECRET = eve.nixbot.tangled-webhook-secret;
   };
 
   groups.shiori.secrets = {
@@ -362,6 +376,8 @@ in
 
   # The names are the credentials of services.stalwart.credentials.
   groups.stalwart.secrets = {
+    # One "alias destination" per line, stored by hand for stalwart-aliases.
+    aliases = kinds.external { };
     ldap_password = ldapPassword;
     admin = kinds.random {
       bytes = 24;

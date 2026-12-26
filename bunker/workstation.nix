@@ -32,7 +32,6 @@ in
         # Secure boot keys, see nixosModules/limine.nix. A regenerated key
         # has to be enrolled in the firmware again.
         sbctl-keys.keys = mkKind {
-          scope = "host";
           outputs = [ "value" ];
           runtimeInputs = [
             pkgs.sbctl
@@ -66,11 +65,11 @@ in
       # The TSIG key with which the host updates its address in the zone,
       # in the format of `nsupdate -k`. It is stored by hand, and
       # machines/eve/modules/knot has the same key.
-      consumers.ip-update.key = kinds.external { scope = "host"; };
+      consumers.ip-update.key = kinds.external { };
     }))
     {
       dorits-laptop.files.dorit-password-hash = {
-        secret = kinds.external { scope = "host"; };
+        secret = kinds.external { };
         install = "/var/lib/bunker-files/dorit-password-hash";
       };
     }

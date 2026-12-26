@@ -19,7 +19,6 @@ let
       principals = map (domain: "${host}.${domain}") site.sshd.domains;
     in
     mkKind {
-      scope = "host";
       inputs = {
         ca = config.shared.ssh-ca;
         host = config.shared.${hostKey host};

@@ -10,7 +10,6 @@
 {
   hosts = lib.mapAttrs (_: _: {
     files.tor-onion-key = mkKind {
-      scope = "host";
       outputs = [
         "value"
         "hostname"
