@@ -24,5 +24,5 @@
         mv hs/hostname "$out/hostname"
       '';
     };
-  }) fleet.hosts;
+  }) fleet.nixos;
 }

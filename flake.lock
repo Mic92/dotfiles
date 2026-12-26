@@ -961,6 +961,7 @@
         "punchcard": "punchcard",
         "radicle-mirror": "radicle-mirror",
         "secret-bunker-iroh": "secret-bunker-iroh",
+        "ship": "ship",
         "srvos": "srvos",
         "strace-macos": "strace-macos",
         "systems": "systems",
@@ -994,6 +995,32 @@
       "original": {
         "owner": "numtide",
         "repo": "secret-bunker-iroh",
+        "type": "github"
+      }
+    },
+    "ship": {
+      "inputs": {
+        "iets": [
+          "iets"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "secret-bunker-iroh": [
+          "secret-bunker-iroh"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798301277,
+        "narHash": "sha256-nC4v1qT4vB3ToDmAUT9F21A5TVYzXsqB4yECA6F0teM=",
+        "owner": "numtide",
+        "repo": "ship",
+        "rev": "4ebb9d35ce8da480b6b67385675495abe813df9a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "ship",
         "type": "github"
       }
     },

@@ -1,5 +1,5 @@
 # sshd with a host certificate, so that clients only have to know the CA.
-{ config, fleet, ... }:
+{ config, site, ... }:
 let
   certificate = config.services.bunker-creds.files.ssh-host-cert;
 in
@@ -20,18 +20,6 @@ in
     settings.HostCertificate = certificate.path;
   };
 
-  ship.installFiles = {
-    "/etc/ssh/ssh_host_ed25519_key" = {
-      group = "shared";
-      name = "ssh-host-key-${config.networking.hostName}";
-    };
-    "/etc/ssh/ssh_host_ed25519_key.pub" = {
-      group = "shared";
-      name = "ssh-host-key-${config.networking.hostName}.public-key";
-      mode = "0444";
-    };
-  };
-
   services.bunker-creds.files.ssh-host-cert.mode = "0444";
 
   # sshd starts without the certificate and only logs that it is
@@ -50,7 +38,7 @@ in
   # with the system.
   programs.ssh.knownHosts.ssh-ca = {
     certAuthority = true;
-    extraHostNames = map (domain: "*.${domain}") fleet.sshd.domains;
+    extraHostNames = map (domain: "*.${domain}") site.sshd.domains;
     publicKeyFile = ../darwinModules/ssh-ca.pub;
   };
   ship.publicFiles."ssh-ca@public" = ../darwinModules/ssh-ca.pub;

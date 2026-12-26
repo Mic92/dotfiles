@@ -8,6 +8,7 @@
   lib,
   mkKind,
   pkgs,
+  site,
   ...
 }:
 let
@@ -15,7 +16,7 @@ let
   certificate =
     host:
     let
-      principals = map (domain: "${host}.${domain}") fleet.sshd.domains;
+      principals = map (domain: "${host}.${domain}") site.sshd.domains;
     in
     mkKind {
       scope = "host";
@@ -38,7 +39,7 @@ in
     # darwinModules/ssh-ca.pub.
     ssh-ca = kinds.sshKey { publish.public-key = "public"; };
   }
-  // lib.mapAttrs' (host: _: lib.nameValuePair (hostKey host) (kinds.sshKey { })) fleet.hosts;
+  // lib.mapAttrs' (host: _: lib.nameValuePair (hostKey host) (kinds.sshKey { })) fleet.nixos;
 
   hosts = lib.mapAttrs (host: _: {
     files.ssh-host-cert = certificate host;
@@ -50,5 +51,5 @@ in
         mode = "0444";
       };
     };
-  }) fleet.hosts;
+  }) fleet.nixos;
 }

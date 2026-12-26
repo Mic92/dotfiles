@@ -4,6 +4,7 @@
   fleet,
   kinds,
   lib,
+  site,
   ...
 }:
 let
@@ -24,8 +25,8 @@ in
       };
     })
     // {
-      ${fleet.borgbackup.server} = { };
+      ${site.borgbackup.server} = { };
     };
 
-  groups.${authorizedKeys}.grants.${fleet.borgbackup.server} = "r";
+  groups.${authorizedKeys}.grants.${site.borgbackup.server} = "r";
 }

@@ -21,10 +21,6 @@
   # hash is kept on disk, because users are created at boot before the
   # bunker can be asked.
   services.bunker-creds.files.falk-password-hash.path = "/var/lib/bunker-files/falk-password-hash";
-  ship.installFiles."/var/lib/bunker-files/falk-password-hash" = {
-    group = "host-falks-laptop";
-    name = "bunker-file-falk-password-hash.service/value";
-  };
 
   users.users.falk = {
     isNormalUser = true;

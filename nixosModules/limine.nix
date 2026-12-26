@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 {
   boot.loader.limine = {
     enable = true;
@@ -18,11 +18,6 @@
   # and unpacked to /var/lib/sbctl, where they stay. The bootloader is
   # signed with them during a switch, when the bunker may be out of reach.
   # A new host gets them from `ship install`.
-  ship.installFiles."/var/lib/sbctl" = {
-    group = "host-${config.networking.hostName}";
-    name = "sbctl-keys.service/keys";
-    unpack = true;
-  };
   services.bunker-creds.consumers.sbctl-keys = [ "keys" ];
   systemd.services.sbctl-keys = {
     wantedBy = [ "multi-user.target" ];

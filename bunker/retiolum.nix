@@ -41,5 +41,5 @@ in
       '';
     };
     files.retiolum-hosts = config.groups.public.secrets.retiolum-hosts;
-  }) fleet.hosts;
+  }) fleet.nixos;
 }

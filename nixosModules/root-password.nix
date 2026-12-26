@@ -11,10 +11,6 @@ in
   # The hash is read when users are created at boot, before the secret
   # bunker can be asked. The file is therefore kept on disk.
   services.bunker-creds.files.root-password-hash.path = "/var/lib/bunker-files/root-password-hash";
-  ship.installFiles.${files.root-password-hash.path} = {
-    group = "host-${config.networking.hostName}";
-    name = "bunker-file-root-password-hash.service/value";
-  };
 
   ship.publicFiles."emergency-access-${config.networking.hostName}@public" =
     ./emergency-access + "/${config.networking.hostName}.hash";
