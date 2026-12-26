@@ -20,8 +20,6 @@ in
 
   nix.distributedBuilds = true;
 
-  services.bunker-creds.files.ssh-remote-builder.credential = "ssh-key@remote-builder";
-
   nix.buildMachines = lib.optionals grpcSupported [
     {
       # gRPC nix-daemon on eve. client cert via `nix-grpc-cert`.

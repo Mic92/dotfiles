@@ -1,12 +1,6 @@
 { config, ... }:
 {
-  # The hash is stored by hand in the secret bunker. It is kept on disk,
-  # because users are created at boot before the bunker can be asked.
-  services.bunker-creds.files.shannan-password-hash = {
-    credentials = [ "password-hash@user-shannan" ];
-    path = "/var/lib/bunker-files/shannan-password-hash";
-  };
-
+  # The hash is stored by hand in the secret bunker, see bunker/workstation.nix.
   users.users.shannan = {
     isNormalUser = true;
     home = "/home/shannan";

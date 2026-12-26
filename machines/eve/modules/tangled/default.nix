@@ -42,11 +42,9 @@ in
 
   services.bunker-creds.files = {
     bluesky-pds-env = {
-      credentials = [ "env@bluesky-pds" ];
       restartUnits = [ "bluesky-pds" ];
     };
     tangled-knot-env = {
-      credentials = [ "env@tangled-knot" ];
       restartUnits = [ "knot-rs" ];
     };
   };
@@ -101,7 +99,6 @@ in
     };
   };
   services.bunker-creds.files.tack-env = lib.mkIf (ownerDid != null) {
-    credentials = [ "tack-env@nixbot" ];
     restartUnits = [ "tack" ];
   };
   # Static user, so that nginx can read the homepage from the state directory.

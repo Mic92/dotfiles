@@ -4,7 +4,6 @@
   services.shiori.port = 4378;
   services.shiori.environmentFile = config.services.bunker-creds.files.shiori-env.path;
   services.bunker-creds.files.shiori-env = {
-    credentials = [ "env@shiori" ];
     restartUnits = [ "shiori" ];
   };
   services.shiori.databaseUrl = "postgres:///shiori?host=/run/postgresql";

@@ -27,7 +27,6 @@
   };
 
   services.bunker-creds.files.goatcounter-env = {
-    credentials = [ "env@goatcounter" ];
     restartUnits = [ "goatcounter" ];
   };
 

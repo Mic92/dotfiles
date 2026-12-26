@@ -87,7 +87,6 @@ in
   # livekit and lk-jwt-service load the same file under a credential name
   # that their modules choose.
   services.bunker-creds.files.livekit-keys = {
-    credentials = [ "keys@livekit" ];
     restartUnits = [
       "livekit"
       "lk-jwt-service"

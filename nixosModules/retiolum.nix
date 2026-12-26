@@ -29,7 +29,6 @@ in
   environment.etc."tinc/retiolum/hosts".source = lib.mkForce hosts;
 
   services.bunker-creds.files.retiolum-hosts = {
-    credentials = [ "retiolum-hosts@public" ];
     mode = "0444";
   };
 

@@ -85,7 +85,6 @@
     # RFC2136_TSIG_KEY=acme
     # RFC2136_TSIG_SECRET="00000000000000000000000000000000000000000000"
     services.bunker-creds.files.acme-rfc2136-env = {
-      credentials = [ "rfc2136-env@acme" ];
       owner = "acme";
     };
 

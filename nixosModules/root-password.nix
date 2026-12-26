@@ -8,10 +8,6 @@ in
   users.mutableUsers = false;
   users.users.root.hashedPasswordFile = files.root-password-hash.path;
 
-  # The hash is read when users are created at boot, before the secret
-  # bunker can be asked. The file is therefore kept on disk.
-  services.bunker-creds.files.root-password-hash.path = "/var/lib/bunker-files/root-password-hash";
-
   ship.publicFiles."emergency-access-${config.networking.hostName}@public" =
     ./emergency-access + "/${config.networking.hostName}.hash";
 }

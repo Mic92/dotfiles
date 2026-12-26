@@ -16,17 +16,14 @@ in
   # generates them, see machines/eve/certificates.nix.
   services.bunker-creds.files = {
     tribuchet-ca = {
-      credentials = [ "ca.crt@tribuchet" ];
       path = "/etc/tribuchet/ca/ca.crt";
       inherit restartUnits;
     };
     tribuchet-hub-crt = {
-      credentials = [ "ca.hub-crt@tribuchet" ];
       path = "/etc/tribuchet/ca/hub.crt";
       inherit restartUnits;
     };
     tribuchet-hub-key = {
-      credentials = [ "ca.hub-key@tribuchet" ];
       path = "/etc/tribuchet/ca/hub.key";
       inherit restartUnits;
     };

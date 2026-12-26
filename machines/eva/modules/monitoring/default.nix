@@ -90,7 +90,6 @@
   ];
   services.bunker-creds.files.alertmanager-tokens.restartUnits = [ "alertmanager" ];
   services.bunker-creds.files.alertmanager-env = {
-    credentials = [ "env@alertmanager" ];
     restartUnits = [ "alertmanager" ];
   };
   services.prometheus.alertmanager = {

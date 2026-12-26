@@ -9,7 +9,6 @@ in
 {
 
   services.bunker-creds.files.litellm-env = {
-    credentials = [ "env@litellm" ];
     restartUnits = [ "litellm" ];
   };
 
@@ -53,7 +52,6 @@ in
   };
 
   services.bunker-creds.files.litellm-nginx-auth = {
-    credentials = [ "master-key@litellm" ];
     content = ''
       printf 'proxy_set_header Authorization "Bearer %s";\n' "$(cat "$CREDENTIALS_DIRECTORY/master-key@litellm")"
     '';

@@ -3,12 +3,6 @@ let
   inherit (config.services.bunker-creds) files;
 in
 {
-  # mount.cifs reads the user name and password from a file.
-  services.bunker-creds.files = {
-    storagebox-smb-credentials.credentials = [ "smb-credentials@storagebox" ];
-    storagebox-torrent-credentials.credentials = [ "torrent-credentials@storagebox" ];
-  };
-
   services.borgbackup.jobs.storagebox.repo = "ssh://u664466-sub2@u664466.your-storagebox.de:23/./eve";
 
   environment.systemPackages = [ pkgs.cifs-utils ];

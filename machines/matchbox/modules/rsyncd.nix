@@ -17,7 +17,6 @@
     };
   };
   services.bunker-creds.files.rsyncd-secrets = {
-    credentials = [ "secrets-file@rsyncd" ];
     owner = "rsyncd";
     restartUnits = [ "rsync" ];
   };

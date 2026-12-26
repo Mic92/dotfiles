@@ -54,7 +54,6 @@ in
     config.services.bunker-creds.files.rqbit-env.path
   ];
   services.bunker-creds.files.rqbit-env = {
-    credentials = [ "env@rqbit" ];
     restartUnits = [ "rqbit" ];
   };
 

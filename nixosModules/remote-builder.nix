@@ -35,8 +35,6 @@
   ];
 
   # The key is stored by hand in the secret bunker, see bunker/workstation.nix.
-  services.bunker-creds.files.ssh-remote-builder.credentials = [ "ssh-key@remote-builder" ];
-
   programs.ssh.extraConfig = ''
     Host irene
       User nix
