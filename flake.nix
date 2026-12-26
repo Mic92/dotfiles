@@ -179,7 +179,7 @@
 
     crane.url = "github:ipetkov/crane";
 
-    secret-bunker-iroh.url = "github:Mic92/secret-bunker-iroh/systemd";
+    secret-bunker-iroh.url = "github:numtide/secret-bunker-iroh";
     secret-bunker-iroh.inputs.nixpkgs.follows = "nixpkgs";
     secret-bunker-iroh.inputs.crane.follows = "crane";
     secret-bunker-iroh.inputs.systems.follows = "systems";
