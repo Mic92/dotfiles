@@ -12,12 +12,12 @@ in
 {
   hosts =
     lib.genAttrs (fleet.withTag "backup") (_: {
-      consumers = {
-        bunker-file-borgbackup-ssh.value = kinds.sshKey {
+      files = {
+        borgbackup-ssh = kinds.sshKey {
           scope = "host";
           publish.public-key = authorizedKeys;
         };
-        bunker-file-borgbackup-repokey.value = kinds.passphrase {
+        borgbackup-repokey = kinds.passphrase {
           words = 6;
           scope = "host";
         };

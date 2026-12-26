@@ -9,7 +9,7 @@
 }:
 {
   hosts = lib.mapAttrs (_: _: {
-    consumers.bunker-file-tor-onion-key.value = mkKind {
+    files.tor-onion-key = mkKind {
       scope = "host";
       outputs = [
         "value"

@@ -11,13 +11,13 @@
   #   telegraf-env       variables for the telegraf configuration
   #   alertmanager-tokens  variables with the pushover and telegram tokens
   #   loki-htpasswd      htpasswd with one entry per log shipper
-  hosts.eva.consumers = {
-    bunker-file-telegraf-env.value = kinds.external { scope = "host"; };
-    bunker-file-alertmanager-tokens.value = kinds.external { scope = "host"; };
-    bunker-file-loki-htpasswd.value = kinds.external { scope = "host"; };
+  hosts.eva.files = {
+    telegraf-env = kinds.external { scope = "host"; };
+    alertmanager-tokens = kinds.external { scope = "host"; };
+    loki-htpasswd = kinds.external { scope = "host"; };
   };
 
-  hosts.eva.consumers.bunker-file-matrix-hook-env.value = kinds.envFile {
+  hosts.eva.files.matrix-hook-env = kinds.envFile {
     MX_TOKEN = config.shared.matrix-hook-token;
   };
 }

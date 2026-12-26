@@ -30,14 +30,9 @@ let
       };
       hosts = lib.mkMerge [
         { eve.consumers.lldap-ensure."password@${name}" = groups.${name}.secrets.password; }
-        { ${host}.consumers."bunker-file-${file}"."env@${name}" = groups.${name}.secrets.env; }
+        { ${host}.files.${file} = groups.${name}.secrets.env; }
       ];
     };
-
-  # A secret in the group `group` that is written to a file of its own.
-  file = group: name: {
-    "bunker-file-${group}-${name}"."${name}@${group}" = groups.${group}.secrets.${name};
-  };
 in
 {
   imports = map account [
@@ -55,6 +50,38 @@ in
       file = "vaultwarden-env";
     }
   ];
+
+  hosts.eve.files = {
+    # The hermes container gets each of its credentials as a file.
+    hermes-slack-bot-token = groups.hermes.secrets.slack-bot-token;
+    hermes-slack-app-token = groups.hermes.secrets.slack-app-token;
+    hermes-anthropic-api-key = groups.hermes.secrets.anthropic-api-key;
+    hermes-ldap-password = groups.hermes.secrets.ldap-password;
+    litellm-master-key = groups.litellm.secrets.master-key;
+    shiori-env = groups.shiori.secrets.env;
+    storagebox-smb-credentials = groups.storagebox.secrets.smb-credentials;
+    storagebox-torrent-credentials = groups.storagebox.secrets.torrent-credentials;
+    livekit-keys = groups.livekit.secrets.keys;
+    kartei-enroll-private-key = groups.kartei-enroll.secrets.private-key;
+    bulwark-session-secret = groups.bulwark.secrets.session-secret;
+    bluesky-pds-env = groups.bluesky-pds.secrets.env;
+    tangled-knot-env = groups.tangled-knot.secrets.env;
+    knot-keys = groups.knot.secrets.keys;
+    acme-rfc2136-env = groups.acme.secrets.rfc2136-env;
+    nginx-secure-link = groups.nginx.secrets.secure-link;
+    rqbit-env = groups.rqbit.secrets.env;
+    tum-builder-ssh-key = groups.tum-builder.secrets.ssh-key;
+    wg-sicily-private-key = groups.wg-sicily.secrets.private-key;
+    litellm-env = groups.litellm.secrets.env;
+    litellm-nginx-auth = groups.litellm.secrets.master-key;
+    punchcard-env = groups.punchcard.secrets.env;
+    rustdesk-key = groups.rustdesk.secrets.key;
+    rustdesk-pub = {
+      secret = groups.rustdesk.secrets.key;
+      output = "public-key";
+    };
+    tack-env = groups.nixbot.secrets.tack-env;
+  };
 
   hosts.eve.consumers = lib.mkMerge [
     {
@@ -134,9 +161,7 @@ in
           '';
         };
       };
-      bunker-file-tack-env."tack-env@nixbot" = groups.nixbot.secrets.tack-env;
       matrix-synapse.oidc-client-secret = kinds.oidcClient { };
-      bunker-file-punchcard-env."env@punchcard" = groups.punchcard.secrets.env;
 
       vaultwarden_ldap = {
         ldap-password = ldapPassword;
@@ -159,29 +184,9 @@ in
           '';
         };
       };
+      # The file also has the line of the account `vaultwarden-smtp`.
       bunker-file-vaultwarden-env."admin-token.env@vaultwarden_ldap" = eve.vaultwarden_ldap.admin-token;
-
-      bunker-file-litellm-env."env@litellm" = groups.litellm.secrets.env;
-      bunker-file-litellm-nginx-auth."master-key@litellm" = groups.litellm.secrets.master-key;
     }
-    # The hermes container gets each of its credentials as a file.
-    (file "hermes" "slack-bot-token")
-    (file "hermes" "slack-app-token")
-    (file "hermes" "anthropic-api-key")
-    (file "hermes" "ldap-password")
-    (file "litellm" "master-key")
-    (file "shiori" "env")
-    (file "storagebox" "smb-credentials")
-    (file "storagebox" "torrent-credentials")
-    (file "livekit" "keys")
-    (file "kartei-enroll" "private-key")
-    (file "bulwark" "session-secret")
-    (file "bluesky-pds" "env")
-    {
-      bunker-file-rustdesk-key."key@rustdesk" = groups.rustdesk.secrets.key;
-      bunker-file-rustdesk-pub."key.public-key@rustdesk" = groups.rustdesk.secrets.key;
-    }
-    (file "tangled-knot" "env")
     {
       gitea-mq = {
         # The private keys (PEM) of the GitHub Apps are stored by hand.
@@ -220,12 +225,6 @@ in
         github-oauth-secret = kinds.external { };
       };
     }
-    (file "knot" "keys")
-    (file "acme" "rfc2136-env")
-    (file "nginx" "secure-link")
-    (file "rqbit" "env")
-    (file "tum-builder" "ssh-key")
-    (file "wg-sicily" "private-key")
     {
       stalwart = groups.stalwart.secrets;
       lldap-ensure."ldap_password@stalwart" = groups.stalwart.secrets.ldap_password;

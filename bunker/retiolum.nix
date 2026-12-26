@@ -40,7 +40,6 @@ in
         mv ed25519_key.pub "$out/public-key"
       '';
     };
-    consumers.bunker-file-retiolum-hosts."retiolum-hosts@public" =
-      config.groups.public.secrets.retiolum-hosts;
+    files.retiolum-hosts = config.groups.public.secrets.retiolum-hosts;
   }) fleet.hosts;
 }

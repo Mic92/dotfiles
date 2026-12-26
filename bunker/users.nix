@@ -29,9 +29,14 @@
   ) fleet.hosts;
 
   hosts = lib.mapAttrs (host: _: {
-    consumers.bunker-file-root-password-hash.value = kinds.passwordHash {
-      scope = "host";
-      password = config.groups.root-password.secrets.${host};
+    files.root-password-hash = {
+      secret = kinds.passwordHash {
+        scope = "host";
+        password = config.groups.root-password.secrets.${host};
+      };
+      # The hash is read when users are created at boot, before the bunker
+      # can be asked. The file is therefore kept on disk.
+      install = "/var/lib/bunker-files/root-password-hash";
     };
   }) fleet.hosts;
 }

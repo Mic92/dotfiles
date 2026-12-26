@@ -116,14 +116,27 @@ in
   groups.tribuchet-atlas.secrets.crt = lassulusWorker "atlas";
   groups.tribuchet-hephaestus.secrets.crt = lassulusWorker "hephaestus";
 
-  hosts.eve.consumers = {
-    bunker-file-step-ca-intermediate-key."intermediate-key@step-ca" =
-      groups.step-ca.secrets.intermediate-key;
-    bunker-file-mtls-cache-ca."ca.crt@mtls-cache" = groups.mtls-cache.secrets.ca;
-    bunker-file-tribuchet-ca."ca.crt@tribuchet" = groups.tribuchet.secrets.ca;
-    bunker-file-tribuchet-hub-crt."ca.hub-crt@tribuchet" = groups.tribuchet.secrets.ca;
-    bunker-file-tribuchet-hub-key."ca.hub-key@tribuchet" = groups.tribuchet.secrets.ca;
+  hosts.eve.files = {
+    step-ca-intermediate-key = groups.step-ca.secrets.intermediate-key;
+    mtls-cache-ca = {
+      secret = groups.mtls-cache.secrets.ca;
+      output = "crt";
+    };
+    tribuchet-ca = {
+      secret = groups.tribuchet.secrets.ca;
+      output = "crt";
+    };
+    tribuchet-hub-crt = {
+      secret = groups.tribuchet.secrets.ca;
+      output = "hub-crt";
+    };
+    tribuchet-hub-key = {
+      secret = groups.tribuchet.secrets.ca;
+      output = "hub-key";
+    };
+  };
 
+  hosts.eve.consumers = {
     # What the effect renew-step-intermediate needs to sign a certificate.
     nixbot."effects-secret__github_colon_Mic92_slash_dotfiles" = mkKind {
       inputs = {

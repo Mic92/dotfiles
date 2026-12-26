@@ -1,6 +1,6 @@
 # Host keys are made here and not on the host, because the certificate
 # needs the public key and a host needs its key before it has network.
-# An install script puts the key on the host.
+# `ship install` puts the key on the host.
 {
   config,
   fleet,
@@ -41,6 +41,14 @@ in
   // lib.mapAttrs' (host: _: lib.nameValuePair (hostKey host) (kinds.sshKey { })) fleet.hosts;
 
   hosts = lib.mapAttrs (host: _: {
-    consumers.bunker-file-ssh-host-cert.value = certificate host;
+    files.ssh-host-cert = certificate host;
+    install = {
+      "/etc/ssh/ssh_host_ed25519_key".secret = config.shared.${hostKey host};
+      "/etc/ssh/ssh_host_ed25519_key.pub" = {
+        secret = config.shared.${hostKey host};
+        output = "public-key";
+        mode = "0444";
+      };
+    };
   }) fleet.hosts;
 }

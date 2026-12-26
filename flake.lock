@@ -984,11 +984,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798281333,
-        "narHash": "sha256-2TX6jtzqmzjwWRczVV13mfTpNMfncfJPvg3GU7KcjAE=",
+        "lastModified": 1798301245,
+        "narHash": "sha256-JqbXVC2nOuhgwbS4kdE8o7ms9R1+4XknKHcwhsCcc7Q=",
         "owner": "numtide",
         "repo": "secret-bunker-iroh",
-        "rev": "a49e8a517412345fa4b15e740db8987b6871aadb",
+        "rev": "8b5ecf79070593820d9b51c0c6f4247b742b2286",
         "type": "github"
       },
       "original": {
