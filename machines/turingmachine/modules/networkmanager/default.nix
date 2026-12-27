@@ -20,6 +20,8 @@ let
   };
 in
 {
+  imports = [ ./40c3.nix ];
+
   users.users.joerg.extraGroups = [ "networkmanager" ];
   # breaks nixos-rebuild over network
   systemd.services.NetworkManager.restartIfChanged = false;
