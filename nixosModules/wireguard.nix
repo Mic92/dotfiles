@@ -1,17 +1,17 @@
-# The wireguard mesh that is described in machines/fleet.nix.
+# The wireguard mesh that is described in site.nix.
 #
 # The private key, the public keys of the other members and the keys
 # shared with them come from the secret bunker as credentials of one
 # unit, which sets up the interface.
 {
   config,
-  fleet,
   lib,
   pkgs,
+  site,
   ...
 }:
 let
-  inherit (fleet.wireguard)
+  inherit (site.wireguard)
     controllers
     peers
     domain

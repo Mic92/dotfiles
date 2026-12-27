@@ -59,10 +59,7 @@ in
     # Keeps the tinc host files in line with the secret bunker
     retiolum-hosts-sync = pkgs.callPackage ./retiolum-hosts-sync { };
     # Installs and deploys the machines of this repository
-    ship = pkgs.callPackage ./ship {
-      inherit (inputs'.secret-bunker-iroh) secret-bunker-iroh;
-      iets = inputs'.iets.default;
-    };
+    ship = inputs'.ship.default;
     # iets build in the store of eve, with a client certificate of step-ca
     eve-build = pkgs.callPackage ./eve-build { iets = inputs'.iets.default; };
   }

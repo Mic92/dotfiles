@@ -20,7 +20,6 @@
     environmentFile = config.services.bunker-creds.files.punchcard-env.path;
   };
   services.bunker-creds.files.punchcard-env = {
-    credentials = [ "env@punchcard" ];
     restartUnits = [ "punchcard" ];
   };
 

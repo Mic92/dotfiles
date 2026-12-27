@@ -8,7 +8,6 @@ in
 
   # The key is stored by hand in the secret bunker.
   services.bunker-creds.files.wg-sicily-private-key = {
-    credentials = [ "private-key@wg-sicily" ];
     restartUnits = [ "systemd-networkd" ];
   };
 

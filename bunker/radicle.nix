@@ -22,9 +22,12 @@ in
       inherit (config.groups.${group host}.secrets) key;
     in
     {
-      consumers = {
-        bunker-file-radicle-key."key@${group host}" = key;
-        bunker-file-radicle-pub."key.public-key@${group host}" = key;
+      files = {
+        radicle-key = key;
+        radicle-pub = {
+          secret = key;
+          output = "public-key";
+        };
       };
     }
   );

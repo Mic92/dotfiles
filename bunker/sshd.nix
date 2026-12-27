@@ -1,6 +1,6 @@
 # Host keys are made here and not on the host, because the certificate
 # needs the public key and a host needs its key before it has network.
-# An install script puts the key on the host.
+# `ship install` puts the key on the host.
 {
   config,
   fleet,
@@ -8,6 +8,7 @@
   lib,
   mkKind,
   pkgs,
+  site,
   ...
 }:
 let
@@ -15,10 +16,9 @@ let
   certificate =
     host:
     let
-      principals = map (domain: "${host}.${domain}") fleet.sshd.domains;
+      principals = map (domain: "${host}.${domain}") site.sshd.domains;
     in
     mkKind {
-      scope = "host";
       inputs = {
         ca = config.shared.ssh-ca;
         host = config.shared.${hostKey host};
@@ -38,9 +38,17 @@ in
     # darwinModules/ssh-ca.pub.
     ssh-ca = kinds.sshKey { publish.public-key = "public"; };
   }
-  // lib.mapAttrs' (host: _: lib.nameValuePair (hostKey host) (kinds.sshKey { })) fleet.hosts;
+  // lib.mapAttrs' (host: _: lib.nameValuePair (hostKey host) (kinds.sshKey { })) fleet.nixos;
 
   hosts = lib.mapAttrs (host: _: {
-    consumers.bunker-file-ssh-host-cert.value = certificate host;
-  }) fleet.hosts;
+    files.ssh-host-cert = certificate host;
+    install = {
+      "/etc/ssh/ssh_host_ed25519_key".secret = config.shared.${hostKey host};
+      "/etc/ssh/ssh_host_ed25519_key.pub" = {
+        secret = config.shared.${hostKey host};
+        output = "public-key";
+        mode = "0444";
+      };
+    };
+  }) fleet.nixos;
 }

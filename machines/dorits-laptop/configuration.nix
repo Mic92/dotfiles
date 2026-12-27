@@ -14,14 +14,7 @@
   networking.hostName = "dorits-laptop";
   networking.retiolum.nodename = "doritslaptop";
 
-  # The hash is stored by hand in the secret bunker. It is kept on disk,
-  # because users are created at boot before the bunker can be asked.
-  services.bunker-creds.files.dorit-password-hash.path = "/var/lib/bunker-files/dorit-password-hash";
-  ship.installFiles."/var/lib/bunker-files/dorit-password-hash" = {
-    group = "host-dorits-laptop";
-    name = "bunker-file-dorit-password-hash.service/value";
-  };
-
+  # The hash is stored by hand in the secret bunker, see bunker/workstation.nix.
   users.users.dorit = {
     isNormalUser = true;
     home = "/home/dorit";

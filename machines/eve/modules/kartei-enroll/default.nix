@@ -41,7 +41,6 @@ in
 
   # The .pem that GitHub generates for the app, stored in the bunker by hand.
   services.bunker-creds.files.kartei-enroll-private-key = {
-    credentials = [ "private-key@kartei-enroll" ];
     owner = "tincr";
   };
 }

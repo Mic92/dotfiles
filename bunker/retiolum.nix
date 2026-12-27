@@ -28,7 +28,6 @@ in
 
   hosts = lib.mapAttrs (_: _: {
     consumers.tincr-retiolum.ed25519_key = mkKind {
-      scope = "host";
       outputs = [
         "value"
         "public-key"
@@ -40,7 +39,6 @@ in
         mv ed25519_key.pub "$out/public-key"
       '';
     };
-    consumers.bunker-file-retiolum-hosts."retiolum-hosts@public" =
-      config.groups.public.secrets.retiolum-hosts;
-  }) fleet.hosts;
+    files.retiolum-hosts = config.groups.public.secrets.retiolum-hosts;
+  }) fleet.nixos;
 }

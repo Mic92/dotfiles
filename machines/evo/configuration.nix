@@ -19,7 +19,6 @@
     self.inputs.srvos.darwinModules.mixins-telegraf
     self.inputs.srvos.darwinModules.mixins-terminfo
     self.inputs.srvos.darwinModules.mixins-nix-experimental
-    ../../darwinModules/bunker.nix
     ../../darwinModules/app-store
     ../../darwinModules/nix-casks.nix
     ../../darwinModules/nix-daemon.nix

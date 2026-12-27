@@ -25,7 +25,6 @@ in
   };
 
   services.bunker-creds.files.nginx-secure-link = {
-    credentials = [ "secure-link@nginx" ];
     owner = "nginx";
     restartUnits = [ "nginx" ];
   };

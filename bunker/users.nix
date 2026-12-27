@@ -10,7 +10,7 @@
 }:
 {
   groups = {
-    root-password.secrets = lib.mapAttrs (_: _: kinds.passphrase { }) fleet.hosts;
+    root-password.secrets = lib.mapAttrs (_: _: kinds.passphrase { }) fleet.nixos;
   }
   # The hash is part of the initrd and therefore committed in
   # nixosModules/emergency-access. After a new password is generated, the
@@ -26,12 +26,16 @@
         };
       };
     }
-  ) fleet.hosts;
+  ) fleet.nixos;
 
   hosts = lib.mapAttrs (host: _: {
-    consumers.bunker-file-root-password-hash.value = kinds.passwordHash {
-      scope = "host";
-      password = config.groups.root-password.secrets.${host};
+    files.root-password-hash = {
+      secret = kinds.passwordHash {
+        password = config.groups.root-password.secrets.${host};
+      };
+      # The hash is read when users are created at boot, before the bunker
+      # can be asked. The file is therefore kept on disk.
+      install = "/var/lib/bunker-files/root-password-hash";
     };
-  }) fleet.hosts;
+  }) fleet.nixos;
 }

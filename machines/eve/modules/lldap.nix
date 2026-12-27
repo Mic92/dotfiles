@@ -51,7 +51,6 @@
     config.services.bunker-creds.files.lldap-smtp-env.path
   ];
   services.bunker-creds.files.lldap-smtp-env = {
-    credentials = [ "env@lldap-smtp" ];
     restartUnits = [ "lldap" ];
   };
 

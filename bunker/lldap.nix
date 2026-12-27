@@ -2,15 +2,16 @@
 # eve's database and the password records only work with the same seed.
 { kinds, config, ... }:
 let
-  lldap = {
+  inherit (config.groups.lldap) secrets;
+in
+{
+  groups.lldap.secrets = {
     key-seed = kinds.random { };
     jwt-secret = kinds.random { };
     admin-password = kinds.passphrase { };
   };
-in
-{
-  hosts.eve.consumers.lldap = lldap;
-  hosts.eva.consumers.lldap = lldap;
-  hosts.eve.consumers.lldap-ensure."admin-password@lldap" =
-    config.hosts.eve.consumers.lldap.admin-password;
+
+  hosts.eve.consumers.lldap = secrets;
+  hosts.eva.consumers.lldap = secrets;
+  hosts.eve.consumers.lldap-ensure."admin-password@lldap" = secrets.admin-password;
 }

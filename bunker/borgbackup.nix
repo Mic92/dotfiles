@@ -4,6 +4,7 @@
   fleet,
   kinds,
   lib,
+  site,
   ...
 }:
 let
@@ -12,20 +13,18 @@ in
 {
   hosts =
     lib.genAttrs (fleet.withTag "backup") (_: {
-      consumers = {
-        bunker-file-borgbackup-ssh.value = kinds.sshKey {
-          scope = "host";
+      files = {
+        borgbackup-ssh = kinds.sshKey {
           publish.public-key = authorizedKeys;
         };
-        bunker-file-borgbackup-repokey.value = kinds.passphrase {
+        borgbackup-repokey = kinds.passphrase {
           words = 6;
-          scope = "host";
         };
       };
     })
     // {
-      ${fleet.borgbackup.server} = { };
+      ${site.borgbackup.server} = { };
     };
 
-  groups.${authorizedKeys}.grants.${fleet.borgbackup.server} = "r";
+  groups.${authorizedKeys}.grants.${site.borgbackup.server} = "r";
 }

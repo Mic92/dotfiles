@@ -13,11 +13,9 @@ in
   # state directory.
   services.bunker-creds.files = {
     rustdesk-key = {
-      credentials = [ "key@rustdesk" ];
       owner = "rustdesk";
     };
     rustdesk-pub = {
-      credentials = [ "key.public-key@rustdesk" ];
       mode = "0444";
     };
   };

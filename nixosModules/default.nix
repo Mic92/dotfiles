@@ -6,7 +6,6 @@
 }:
 {
   srvos.flake = self;
-  _module.args.fleet = import ../machines/fleet.nix;
   documentation.info.enable = false;
 
   security.sudo.execWheelOnly = lib.mkForce false;
@@ -27,7 +26,6 @@
   zramSwap.enable = true;
 
   imports = [
-    ./bunker.nix
     ./borgbackup.nix
     ./sshd.nix
     ./emergency-access

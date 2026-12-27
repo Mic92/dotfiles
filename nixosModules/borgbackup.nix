@@ -3,10 +3,11 @@
   fleet,
   lib,
   pkgs,
+  site,
   ...
 }:
 let
-  inherit (fleet.borgbackup) server directory;
+  inherit (site.borgbackup) server directory;
   host = config.networking.hostName;
   clients = fleet.withTag "backup";
   files = config.services.bunker-creds.files;
@@ -101,7 +102,7 @@ in
       ]
       ++ lib.optional config.networking.networkmanager.enable "/etc/NetworkManager";
 
-      services.borgbackup.jobs.${server}.repo = "borg@${fleet.borgbackup.address}:${directory}/${host}";
+      services.borgbackup.jobs.${server}.repo = "borg@${site.borgbackup.address}:${directory}/${host}";
 
       # Files instead of credentials, so that `borg-job-<name>` also works
       # in a shell.

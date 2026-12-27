@@ -24,7 +24,6 @@ in
   services.bunker-creds.files = lib.mapAttrs' (
     name: group:
     lib.nameValuePair "${group}-${name}" {
-      credentials = [ "${name}@${group}" ];
       restartUnits = [ "container@hermes" ];
     }
   ) credentials;

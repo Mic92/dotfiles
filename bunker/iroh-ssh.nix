@@ -8,7 +8,6 @@
     args:
     mkKind (
       {
-        scope = "host";
         outputs = [
           "value"
           "public-key"

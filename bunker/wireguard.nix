@@ -7,16 +7,15 @@
 # no third member can read it.
 {
   config,
-  fleet,
   lib,
   kinds,
+  site,
   ...
 }:
 let
-  inherit (fleet.wireguard) controllers peers pskGroup;
+  inherit (site.wireguard) controllers peers pskGroup;
   members = controllers // peers;
   key = kinds.wireguardKey {
-    scope = "host";
     publish.public-key = "wireguard-mesh";
   };
   # Peers only talk to controllers, controllers to every member.

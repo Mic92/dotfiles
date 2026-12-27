@@ -14,7 +14,6 @@
   };
 
   services.bunker-creds.files.bulwark-session-secret = {
-    credentials = [ "session-secret@bulwark" ];
     owner = "bulwark";
     restartUnits = [ "bulwark" ];
   };

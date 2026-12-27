@@ -50,8 +50,6 @@
     #}
   ];
   # The key is stored by hand in the secret bunker.
-  services.bunker-creds.files.tum-builder-ssh-key.credentials = [ "ssh-key@tum-builder" ];
-
   programs.ssh.extraConfig = ''
     # Detect dead TCP connections to remote builders so build-remote does not
     # hang forever holding all build slots when the network blips mid-transfer.

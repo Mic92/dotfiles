@@ -961,6 +961,7 @@
         "punchcard": "punchcard",
         "radicle-mirror": "radicle-mirror",
         "secret-bunker-iroh": "secret-bunker-iroh",
+        "ship": "ship",
         "srvos": "srvos",
         "strace-macos": "strace-macos",
         "systems": "systems",
@@ -984,17 +985,42 @@
         ]
       },
       "locked": {
-        "lastModified": 1797024593,
-        "narHash": "sha256-FOOW5xtvmfPlN5Wj1hWCSAuzh+aQgnDkAKCit7iw1pA=",
-        "owner": "Mic92",
+        "lastModified": 1798317739,
+        "narHash": "sha256-7VCeRFZ53LFP4wcsmbeAt0Qharw21xCQgohFBfBVfSM=",
+        "owner": "numtide",
         "repo": "secret-bunker-iroh",
-        "rev": "01f4cf80c112d95c6d3e8c868f784a547c363afd",
+        "rev": "326a19fe19bc595d543e981c02da9c004f136935",
         "type": "github"
       },
       "original": {
-        "owner": "Mic92",
-        "ref": "systemd",
+        "owner": "numtide",
         "repo": "secret-bunker-iroh",
+        "type": "github"
+      }
+    },
+    "ship": {
+      "inputs": {
+        "iets": [
+          "iets"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "secret-bunker-iroh": [
+          "secret-bunker-iroh"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798310373,
+        "narHash": "sha256-CVk9nwJUQVTT7jic5+P/5pyOWjKMEfJJLu3DeS58yVc=",
+        "owner": "numtide",
+        "repo": "ship",
+        "rev": "ffaad8113f9fc4c95378b74276e18f722aaa9eb8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "ship",
         "type": "github"
       }
     },

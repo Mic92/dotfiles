@@ -116,27 +116,38 @@ in
   groups.tribuchet-atlas.secrets.crt = lassulusWorker "atlas";
   groups.tribuchet-hephaestus.secrets.crt = lassulusWorker "hephaestus";
 
-  hosts.eve.consumers = {
-    bunker-file-step-ca-intermediate-key."intermediate-key@step-ca" =
-      groups.step-ca.secrets.intermediate-key;
-    bunker-file-mtls-cache-ca."ca.crt@mtls-cache" = groups.mtls-cache.secrets.ca;
-    bunker-file-tribuchet-ca."ca.crt@tribuchet" = groups.tribuchet.secrets.ca;
-    bunker-file-tribuchet-hub-crt."ca.hub-crt@tribuchet" = groups.tribuchet.secrets.ca;
-    bunker-file-tribuchet-hub-key."ca.hub-key@tribuchet" = groups.tribuchet.secrets.ca;
-
-    # What the effect renew-step-intermediate needs to sign a certificate.
-    nixbot."effects-secret__github_colon_Mic92_slash_dotfiles" = mkKind {
-      inputs = {
-        ca = groups.step-ca-root.secrets.ca;
-        intermediate-key = groups.step-ca.secrets.intermediate-key;
-      };
-      runtimeInputs = [ pkgs.jq ];
-      script = ''
-        jq -n --rawfile ca_crt "$in/ca.crt" --rawfile ca_key "$in/ca" \
-          --rawfile int_key "$in/intermediate-key" \
-          '{ "step-ca": { data: { "ca.crt": $ca_crt, "ca.key": $ca_key, "intermediate.key": $int_key }, condition: "isDefaultBranch" } }' \
-          > "$out/value"
-      '';
+  hosts.eve.files = {
+    step-ca-intermediate-key = groups.step-ca.secrets.intermediate-key;
+    mtls-cache-ca = {
+      secret = groups.mtls-cache.secrets.ca;
+      output = "crt";
     };
+    tribuchet-ca = {
+      secret = groups.tribuchet.secrets.ca;
+      output = "crt";
+    };
+    tribuchet-hub-crt = {
+      secret = groups.tribuchet.secrets.ca;
+      output = "hub-crt";
+    };
+    tribuchet-hub-key = {
+      secret = groups.tribuchet.secrets.ca;
+      output = "hub-key";
+    };
+  };
+
+  # What the effect renew-step-intermediate needs to sign a certificate.
+  groups.nixbot.secrets."effects-secret__github_colon_Mic92_slash_dotfiles" = mkKind {
+    inputs = {
+      ca = groups.step-ca-root.secrets.ca;
+      intermediate-key = groups.step-ca.secrets.intermediate-key;
+    };
+    runtimeInputs = [ pkgs.jq ];
+    script = ''
+      jq -n --rawfile ca_crt "$in/ca.crt" --rawfile ca_key "$in/ca" \
+        --rawfile int_key "$in/intermediate-key" \
+        '{ "step-ca": { data: { "ca.crt": $ca_crt, "ca.key": $ca_key, "intermediate.key": $int_key }, condition: "isDefaultBranch" } }' \
+        > "$out/value"
+    '';
   };
 }

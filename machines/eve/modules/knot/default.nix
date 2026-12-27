@@ -55,7 +55,6 @@ in
   #nix-shell -p knot-dns --run 'keymgr -t my_name hmac-sha256'
   # Stored by hand in the secret bunker, see machines/eve/secrets.nix.
   services.bunker-creds.files.knot-keys = {
-    credentials = [ "keys@knot" ];
     owner = "knot";
     restartUnits = [ "knot" ];
   };

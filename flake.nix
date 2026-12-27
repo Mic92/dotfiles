@@ -179,10 +179,15 @@
 
     crane.url = "github:ipetkov/crane";
 
-    secret-bunker-iroh.url = "github:Mic92/secret-bunker-iroh/systemd";
+    secret-bunker-iroh.url = "github:numtide/secret-bunker-iroh";
     secret-bunker-iroh.inputs.nixpkgs.follows = "nixpkgs";
     secret-bunker-iroh.inputs.crane.follows = "crane";
     secret-bunker-iroh.inputs.systems.follows = "systems";
+
+    ship.url = "github:numtide/ship";
+    ship.inputs.nixpkgs.follows = "nixpkgs";
+    ship.inputs.iets.follows = "iets";
+    ship.inputs.secret-bunker-iroh.follows = "secret-bunker-iroh";
 
     llm-agents = {
       url = "github:numtide/llm-agents.nix";
@@ -242,9 +247,8 @@
         ./pkgs/flake-module.nix
         ./openwrt/flake-module.nix
         ./checks/flake-module.nix
-        ./bunker/flake-module.nix
       ];
-      flake = import ./machines self // {
+      flake = import ./machines { inherit inputs self; } // {
         nixosModules.default = ./nixosModules/default.nix;
         nixosModules.authelia = ./nixosModules/authelia;
 

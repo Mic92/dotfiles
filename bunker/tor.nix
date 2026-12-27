@@ -9,8 +9,7 @@
 }:
 {
   hosts = lib.mapAttrs (_: _: {
-    consumers.bunker-file-tor-onion-key.value = mkKind {
-      scope = "host";
+    files.tor-onion-key = mkKind {
       outputs = [
         "value"
         "hostname"
@@ -24,5 +23,5 @@
         mv hs/hostname "$out/hostname"
       '';
     };
-  }) fleet.hosts;
+  }) fleet.nixos;
 }

@@ -2,7 +2,7 @@
   pkgs,
   lib,
   config,
-  fleet,
+  site,
   ...
 }:
 {
@@ -23,7 +23,7 @@
             "fdf7:2de6:251f:1::/64"
             "fe80::/10"
           ]
-          ++ map (controller: "${controller.prefix}::/56") (lib.attrValues fleet.wireguard.controllers)
+          ++ map (controller: "${controller.prefix}::/56") (lib.attrValues site.wireguard.controllers)
         );
         interfaces = "enp* eth* end*";
         "max log size" = "50";
