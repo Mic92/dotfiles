@@ -1001,11 +1001,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797024593,
-        "narHash": "sha256-FOOW5xtvmfPlN5Wj1hWCSAuzh+aQgnDkAKCit7iw1pA=",
+        "lastModified": 1797681184,
+        "narHash": "sha256-XGWbvBrRmJNLxj2O/UbOBm3eIvOcA7bqfzoHbXnn8kA=",
         "owner": "Mic92",
         "repo": "secret-bunker-iroh",
-        "rev": "01f4cf80c112d95c6d3e8c868f784a547c363afd",
+        "rev": "e1c45e9f63f6b3ec599c436e402f8962eba0d797",
         "type": "github"
       },
       "original": {
