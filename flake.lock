@@ -279,11 +279,11 @@
     },
     "flakelet-postgres": {
       "locked": {
-        "lastModified": 1797521713,
-        "narHash": "sha256-0D9RfEM+yGdAgCN1qVu0ACE79XA1Hi+UkdS409cRc0A=",
+        "lastModified": 1798126469,
+        "narHash": "sha256-giWby967ZZnY3EwfVzI32y1I7dUevXfCU6LpgiN6wIY=",
         "owner": "Mic92",
         "repo": "flakelet-postgres",
-        "rev": "ad705978ab461471d7b536653428583ce1287cac",
+        "rev": "a003232ae87e4dc3ff7947edcf6033347739dfe5",
         "type": "github"
       },
       "original": {
