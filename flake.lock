@@ -875,11 +875,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794524857,
-        "narHash": "sha256-gFxL7ao1gCYdy4MRbJ+G2j0pVR8xsoIVgZaPhV7F8ik=",
+        "lastModified": 1797688044,
+        "narHash": "sha256-K04bHarUgkGCKWwI5Gr6tw+CcdZFwnuuv8E2IhXFHME=",
         "owner": "Mic92",
         "repo": "noctalia-plugins",
-        "rev": "ec1a69e3ad45ac060cadea96f9f7fb2820e568ab",
+        "rev": "151bced038800512ad3d397ac92a0039c5e488d4",
         "type": "github"
       },
       "original": {
