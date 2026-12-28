@@ -1196,11 +1196,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796939921,
-        "narHash": "sha256-OBvPzOoUuVkAh3mCLsfEO4QvBLkhl4gOfJTfrWwQ9z4=",
+        "lastModified": 1797785500,
+        "narHash": "sha256-5z1xejbwtzsubqHHizuUv+ujL97yWlhkfr7cwyYm6Ok=",
         "owner": "Mic92",
         "repo": "tribuchet",
-        "rev": "bec60936beecddf39bb9a77894e0a23a3abd8eaf",
+        "rev": "0bac558df7e69361f1ab6eeee4d4cb370b818103",
         "type": "github"
       },
       "original": {
