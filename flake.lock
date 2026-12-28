@@ -722,14 +722,15 @@
         ],
         "nixpkgs": [
           "nixpkgs"
-        ]
+        ],
+        "nixpkgs-stable": "nixpkgs-stable"
       },
       "locked": {
-        "lastModified": 1798050129,
-        "narHash": "sha256-H3Uk1vGBFK4lbSinWWXuX5eLZeT6Y/j1jN/RlF+nw84=",
+        "lastModified": 1798110603,
+        "narHash": "sha256-gFSTpJFm3E7RiZVn4Q8lVAXW1nHI5Hz4uPgC6hMbAas=",
         "owner": "Mic92",
         "repo": "nix-grpc-store",
-        "rev": "daebb553fb04edfe928a9896ebade4b38b5db807",
+        "rev": "66f5e10ea15e0245918acae765cc909adfec3546",
         "type": "github"
       },
       "original": {
@@ -855,6 +856,22 @@
         "shallow": true,
         "type": "git",
         "url": "https://github.com/Mic92/nixpkgs"
+      }
+    },
+    "nixpkgs-stable": {
+      "locked": {
+        "lastModified": 1797892221,
+        "narHash": "sha256-prwHy0C0QfNuCFloU3kYw4FWSNToAoMHHJ2wrAoMJSw=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "d2459b10f99a84d4807eb2be29a0bb2ff2330323",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
       }
     },
     "noctalia-plugins": {
