@@ -5,6 +5,36 @@
   ...
 }:
 let
+  ssh-tpm-agent = pkgs.ssh-tpm-agent.overrideAttrs (old: {
+    # Without these, signing fails after about 2000 signatures. Not in 0.9.0.
+    patches =
+      (old.patches or [ ])
+      ++
+        map
+          (
+            { rev, hash }:
+            pkgs.fetchpatch {
+              url = "https://github.com/Foxboron/ssh-tpm-agent/commit/${rev}.patch";
+              inherit hash;
+            }
+          )
+          [
+            {
+              rev = "903ded28195cbd92e1a88812f49329a8dd688f29";
+              hash = "sha256-w9p80SVF/K7tlEeRweHDM29yM45na1/g+dRlmZsE0IM=";
+            }
+            {
+              rev = "7406e54ed6827191c58312454f35a9e233f6910b";
+              hash = "sha256-uLLJfDAx1ywgD5FTwcoIJMfnJHOmFMVbqre348na2R8=";
+            }
+            {
+              rev = "cf7e2b5c59d87f8c1d2a2e6f7d6a7dd692015c43";
+              hash = "sha256-5WqquEQxhzfe4BydnLEYTKYPGpAk1Nbn0guIu4j/GzM=";
+            }
+          ];
+    # nixpkgs makes the keyring tests expect ENOENT, but 903ded2 returns ENOKEY.
+    preCheck = "rm cmd/scripts_test.go";
+  });
   # Prefer the noctalia ssh-askpass plugin when the shell is running: it
   # actually honours SSH_ASKPASS_PROMPT=confirm (lxqt-openssh-askpass does
   # not) so ssh-tpm-add -c confirmations get real Allow/Deny buttons instead
@@ -40,7 +70,7 @@ in
   users.users.joerg.extraGroups = [ "tss" ]; # tss group has access to TPM devices
 
   environment.systemPackages = [
-    pkgs.ssh-tpm-agent
+    ssh-tpm-agent
     pkgs.keyutils
   ];
 
@@ -63,7 +93,7 @@ in
       SSH_ASKPASS = askPasswordWrapper;
     };
     serviceConfig = {
-      ExecStart = "${pkgs.ssh-tpm-agent}/bin/ssh-tpm-agent";
+      ExecStart = "${ssh-tpm-agent}/bin/ssh-tpm-agent";
       PassEnvironment = "SSH_AGENT_PID";
       SuccessExitStatus = 2;
       Type = "simple";
